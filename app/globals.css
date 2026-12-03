@@ -24,3 +24,14 @@
   transform: translateY(-2px);
   box-shadow: 0 10px 24px -6px rgba(2, 132, 199, 0.45);
 }
+
+.scroll-container {
+  overflow: auto; /* hoặc overflow-y: scroll / overflow-x: auto */
+  scrollbar-width: none; /* Firefox và các trình duyệt hỗ trợ chuẩn mới */
+  -ms-overflow-style: none; /* Edge cũ / IE */
+}
+
+/* Chrome, Safari, Edge mới, Opera */
+.scroll-container::-webkit-scrollbar {
+  display: none;
+}
