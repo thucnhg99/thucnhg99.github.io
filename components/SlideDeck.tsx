@@ -1,20 +1,20 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
-  Award,
   Banknote,
-  Bookmark,
   Bot,
-  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Code2,
   Compass,
   Dumbbell,
+  Eye,
+  EyeOff,
+  FileText,
   Globe,
   GraduationCap,
   Heart,
@@ -22,110 +22,873 @@ import {
   LayoutGrid,
   Linkedin,
   Lock,
-  Mail,
   Maximize2,
+  Minimize2,
   PiggyBank,
+  Printer,
   Rocket,
-  RotateCcw,
-  Star,
   TrendingUp,
   Users,
   X,
   Zap,
 } from "lucide-react";
+import {
+  FUTURE_KPIS,
+  GAP_MAP,
+  LIVE_SPRINTS,
+  PAST_TIMELINE,
+  PRESENT_PILLARS,
+  ROADMAP_PHASES,
+  SLIDES,
+  SMART_ITEMS,
+} from "@/data/slides";
 
-const SLIDES = [
-  { id: 0, title: "01. Cover", url: "https://giathuc.dev/movie-of-my-life", tab: -1 },
-  { id: 1, title: "02. Quá khứ", url: "https://giathuc.dev/tap-1-qua-khu", tab: 1 },
-  { id: 2, title: "03. Hiện tại", url: "https://giathuc.dev/tap-2-hien-tai", tab: 2 },
-  { id: 3, title: "04. Tương lai", url: "https://giathuc.dev/tap-3-tuong-lai", tab: 3 },
-  { id: 4, title: "05. Mục tiêu", url: "https://giathuc.dev/tuong-lai/muc-tieu", tab: 3 },
-  { id: 5, title: "06. Sơ đồ SMART", url: "https://giathuc.dev/tuong-lai/smart-goal", tab: 3 },
-  { id: 6, title: "07. Lộ trình 6 kỳ", url: "https://giathuc.dev/tuong-lai/lo-trinh-6-ky", tab: 3 },
-  { id: 7, title: "08. Live Sprint", url: "https://giathuc.dev/tuong-lai/current-sprint", tab: 3 },
-  { id: 8, title: "09. Gia đình & AI", url: "https://giathuc.dev/tuong-lai/gia-tri-song", tab: 3 },
-  { id: 9, title: "10. Credits", url: "https://giathuc.dev/credits", tab: 3 },
-];
+const ARTBOARD_W = 1600;
+const ARTBOARD_H = 900;
 
-const PHASE_DETAILS: Record<number, { title: string; body: string }> = {
-  1: {
-    title: "Giai đoạn 1 (Kỳ 1 – 2): Website Portfolio",
-    body: "Xây dựng hoàn chỉnh Website Portfolio cá nhân chuẩn UX/UI, tối ưu tốc độ tải trang (Core Web Vitals) và cấu trúc dự án bài bản để làm nền tảng trưng bày.",
-  },
-  2: {
-    title: "Giai đoạn 2 (Kỳ 3 – 4): Sản phẩm Demo thực tế",
-    body: "Phát triển các ứng dụng Web, công cụ tự động hóa và tích hợp AI thực tế để đưa lên Portfolio làm minh chứng năng lực.",
-  },
-  3: {
-    title: "Giai đoạn 3 (Kỳ 5 – 6): SEO & Personal Branding",
-    body: "Triển khai SEO kỹ thuật cho website, tối ưu từ khóa và xây dựng thương hiệu cá nhân giúp thu hút khách hàng Freelance chất lượng.",
-  },
-};
+function renderTimelineIcon(tone: "sky" | "indigo" | "rose") {
+  if (tone === "sky") return <Compass className="w-7 h-7" />;
+  if (tone === "indigo") return <Code2 className="w-7 h-7" />;
+  return <AlertTriangle className="w-7 h-7" />;
+}
+
+function renderPresentIcon(id: string) {
+  if (id === "fpl") return <GraduationCap className="w-7 h-7" />;
+  if (id === "discipline") return <Dumbbell className="w-7 h-7" />;
+  return <Heart className="w-7 h-7" />;
+}
+
+function renderKpiIcon(id: "fpl" | "lead" | "income") {
+  if (id === "fpl") return <GraduationCap className="w-6 h-6" />;
+  if (id === "lead") return <Rocket className="w-6 h-6" />;
+  return <Banknote className="w-6 h-6" />;
+}
+
+function renderPhaseIcon(id: number) {
+  if (id === 1) return <Globe className="w-7 h-7" />;
+  if (id === 2) return <Rocket className="w-7 h-7" />;
+  return <TrendingUp className="w-7 h-7" />;
+}
+
+function renderSprintIcon(id: "lang" | "finance" | "ai") {
+  if (id === "lang") return <Languages className="w-7 h-7" />;
+  if (id === "finance") return <PiggyBank className="w-7 h-7" />;
+  return <Bot className="w-7 h-7" />;
+}
+
+function StageConnector({ tone = "sky" }: { tone?: "sky" | "slate" }) {
+  const pill =
+    tone === "sky"
+      ? "bg-white border-sky-200 text-sky-600 shadow-sm"
+      : "bg-white border-slate-200 text-slate-600 shadow-sm";
+  return (
+    <div className="hidden md:flex items-center justify-center">
+      <div className={`w-9 h-9 rounded-full border flex items-center justify-center ${pill}`}>
+        <ArrowRight className="w-5 h-5" />
+      </div>
+    </div>
+  );
+}
 
 export default function SlideDeck() {
   const [current, setCurrent] = useState(0);
-  const [showProfile, setShowProfile] = useState(false);
   const [showOverview, setShowOverview] = useState(false);
-  const [activePhase, setActivePhase] = useState<number | null>(null);
+  const [showNotes, setShowNotes] = useState(false);
+  const [blackout, setBlackout] = useState(false);
+  const [chromeHidden, setChromeHidden] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
-  const goTo = (index: number) => {
+  const stageRef = useRef<HTMLElement | null>(null);
+  const [stageMetrics, setStageMetrics] = useState<{ scale: number; isDesktop: boolean } | null>(null);
+
+  const goTo = useCallback((index: number) => {
     setCurrent(Math.max(0, Math.min(SLIDES.length - 1, index)));
-  };
+  }, []);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const modalOpen = showProfile || showOverview || activePhase !== null;
-      if (e.key === "Escape") {
-        setShowProfile(false);
-        setShowOverview(false);
-        setActivePhase(null);
-        return;
-      }
-      if (modalOpen) return;
-      if (e.key === "ArrowRight" || e.key === " ") {
-        e.preventDefault();
-        setCurrent((c) => Math.min(SLIDES.length - 1, c + 1));
-      } else if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        setCurrent((c) => Math.max(0, c - 1));
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [showProfile, showOverview, activePhase]);
-
-  const toggleFullscreen = () => {
+  const toggleFullscreen = useCallback(() => {
     if (!document.fullscreenElement) {
       document.documentElement.requestFullscreen().catch(() => {});
     } else {
       document.exitFullscreen().catch(() => {});
     }
-  };
+  }, []);
+
+  // Measure available stage area and scale 1600x900 artboard proportionally
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+
+    const updateScale = () => {
+      const rect = el.getBoundingClientRect();
+      const isDesktop = window.innerWidth >= 768;
+      if (!isDesktop) {
+        setStageMetrics({ scale: 1, isDesktop: false });
+        return;
+      }
+      const nextScale = Math.min(rect.width / ARTBOARD_W, rect.height / ARTBOARD_H);
+      setStageMetrics({ scale: nextScale > 0 ? nextScale : 1, isDesktop: true });
+    };
+
+    updateScale();
+    const observer = new ResizeObserver(updateScale);
+    observer.observe(el);
+    window.addEventListener("resize", updateScale);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", updateScale);
+    };
+  }, [chromeHidden]);
+
+  // Read initial #slide-N hash on mount
+  useEffect(() => {
+    const match = window.location.hash.match(/^#slide-(\d+)$/);
+    if (match) {
+      const parsed = Number.parseInt(match[1], 10);
+      if (parsed >= 1 && parsed <= SLIDES.length) {
+        setCurrent(parsed - 1);
+      }
+    }
+  }, []);
+
+  // Keep URL hash in sync with active slide
+  useEffect(() => {
+    const targetHash = `#slide-${current + 1}`;
+    if (window.location.hash !== targetHash) {
+      window.history.replaceState(null, "", targetHash);
+    }
+  }, [current]);
+
+  // Auto-hide slim browser chrome when entering fullscreen, restore on exit
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      const fs = Boolean(document.fullscreenElement);
+      setIsFullscreen(fs);
+      setChromeHidden(fs);
+    };
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    return () => document.removeEventListener("fullscreenchange", onFullscreenChange);
+  }, []);
+
+  // Full presenter & clicker keyboard shortcuts
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+
+      if (e.key === "Escape") {
+        if (blackout) setBlackout(false);
+        if (showOverview) setShowOverview(false);
+        if (showNotes) setShowNotes(false);
+        return;
+      }
+
+      if (e.key === "b" || e.key === "B") {
+        e.preventDefault();
+        setBlackout((prev) => !prev);
+        return;
+      }
+
+      if (blackout) return;
+
+      if (e.key === "g" || e.key === "G") {
+        e.preventDefault();
+        setShowOverview((prev) => !prev);
+        return;
+      }
+
+      if (e.key === "n" || e.key === "N") {
+        e.preventDefault();
+        setShowNotes((prev) => !prev);
+        return;
+      }
+
+      if (e.key === "h" || e.key === "H") {
+        e.preventDefault();
+        setChromeHidden((prev) => !prev);
+        return;
+      }
+
+      if (e.key === "f" || e.key === "F") {
+        e.preventDefault();
+        toggleFullscreen();
+        return;
+      }
+
+      if (showOverview) return;
+
+      if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+        e.preventDefault();
+        setCurrent((c) => Math.min(SLIDES.length - 1, c + 1));
+      } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+        e.preventDefault();
+        setCurrent((c) => Math.max(0, c - 1));
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        setCurrent(0);
+      } else if (e.key === "End") {
+        e.preventDefault();
+        setCurrent(SLIDES.length - 1);
+      } else if (e.key === "r" || e.key === "R") {
+        e.preventDefault();
+        setCurrent(0);
+      } else if (/^[1-9]$/.test(e.key)) {
+        e.preventDefault();
+        goTo(Number.parseInt(e.key, 10) - 1);
+      } else if (e.key === "0") {
+        e.preventDefault();
+        goTo(9);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [blackout, showOverview, showNotes, goTo, toggleFullscreen]);
 
   const activeSlide = SLIDES[current];
+  const isDesktopStage = stageMetrics?.isDesktop ?? true;
+
+  const renderSlide = (slideIndex: number, isPrint = false) => {
+    const shellBase = isPrint
+      ? "w-[1600px] h-[900px] px-16 py-12 flex flex-col justify-between overflow-hidden"
+      : "w-full px-5 py-8 md:w-[1600px] md:h-[900px] md:px-16 md:py-12 flex flex-col justify-between";
+
+    switch (slideIndex) {
+      case 0:
+        return (
+          <section className={`${shellBase} bg-slate-950 text-white bg-grid-pattern justify-center`}>
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-center w-full my-auto">
+              <div className="md:col-span-7 space-y-6">
+                <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 text-sm md:text-ppt-label font-bold tracking-wide">
+                  <span className="w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse" />
+                  PDP102.03 • GV: THẦY VŨ HỒNG ÂN
+                </div>
+
+                <h1 className="text-4xl md:text-ppt-h1 font-extrabold tracking-tight">
+                  BỘ PHIM
+                  <br />
+                  <span className="bg-gradient-to-r from-sky-400 to-indigo-400 bg-clip-text text-transparent">
+                    CUỘC ĐỜI
+                  </span>
+                </h1>
+
+                <p className="text-lg md:text-ppt-h3 text-slate-200 font-medium max-w-2xl leading-snug">
+                  Từ 5+ năm thực chiến Frontend đến hành trình chinh phục vị thế Tech Lead.
+                </p>
+
+                <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 md:p-6 max-w-xl space-y-2 ppt-block-dark">
+                  <div className="text-xl md:text-ppt-h3 font-bold text-white">Nguyễn Hoàng Gia Thức</div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base md:text-ppt-body text-slate-300">
+                    <span className="font-mono font-semibold text-sky-400">PS53214</span>
+                    <span className="text-slate-600">•</span>
+                    <span>Phát triển Web — FPT Polytechnic</span>
+                  </div>
+                </div>
+
+                {!isPrint && (
+                  <div className="pt-1 flex flex-wrap items-center gap-5">
+                    <button
+                      type="button"
+                      onClick={() => goTo(1)}
+                      className="btn-cta cursor-pointer inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-sky-600 hover:bg-sky-500 text-white text-base md:text-ppt-body font-bold shadow-lg shadow-sky-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                    >
+                      Bắt đầu câu chuyện <ArrowRight className="w-5 h-5" />
+                    </button>
+                    <span className="text-sm md:text-ppt-label text-slate-400 hidden md:inline">
+                      Nhấn <kbd className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-mono">→</kbd> hoặc <kbd className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-mono">PgDn</kbd>
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <div className="md:col-span-5">
+                <div className="w-full max-w-[430px] mx-auto space-y-4">
+                  <div className="relative w-full aspect-[455/600] rounded-3xl overflow-hidden border border-slate-800 bg-slate-900 ppt-block-dark">
+                    <img
+                      src="/images/portrait.jpg"
+                      alt="Nguyễn Hoàng Gia Thức"
+                      className="w-full h-full object-cover object-top"
+                    />
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950 via-slate-950/80 to-transparent p-4 flex flex-wrap gap-2">
+                      <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-slate-700 text-sm font-bold text-white">
+                        <Zap className="w-4 h-4 text-sky-400" /> SENIOR FRONTEND
+                      </span>
+                      <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-sky-500/20 border border-sky-400/40 text-sm font-bold text-sky-300">
+                        5+ NĂM • ISTJ
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="w-full rounded-3xl bg-gradient-to-br from-sky-600 via-indigo-600 to-violet-600 p-5 text-white ppt-block-accent">
+                    <p className="text-sm font-semibold text-sky-100 uppercase tracking-wider">
+                      Môi trường thực chiến đã rèn giũa
+                    </p>
+                    <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 pt-2 font-extrabold text-lg md:text-[19px] tracking-tight whitespace-nowrap">
+                      <span>VieON</span>
+                      <span className="text-white/50">•</span>
+                      <span>DatVietVAC</span>
+                      <span className="text-white/50">•</span>
+                      <span>Shopee</span>
+                      <span className="text-white/50">•</span>
+                      <span>GHTK</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+
+      case 1:
+        return (
+          <section className={`${shellBase} bg-[#F4F7FB] text-slate-900`}>
+            <header className="shrink-0">
+              <p className="text-sm md:text-ppt-eyebrow font-bold uppercase text-sky-700">
+                Tập 1 • Sơ lược quá khứ
+              </p>
+              <h2 className="text-3xl md:text-ppt-h2 font-extrabold text-slate-900 mt-1.5">
+                Thực chiến 5 năm, thiếu một mảnh ghép
+              </h2>
+            </header>
+
+            <div className="mt-6 md:mt-8 flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-7 md:gap-10 items-center">
+              <div className="md:col-span-6 flex flex-col gap-4">
+                <div className="aspect-video w-full rounded-3xl overflow-hidden ppt-block border border-slate-200/90 bg-slate-900">
+                  <img src="/images/past.jpg" alt="Không gian làm việc Frontend" className="w-full h-full object-cover" />
+                </div>
+                <div className="bg-white rounded-2xl px-6 py-4 border border-slate-200/90 ppt-block-sub flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-base md:text-ppt-sm font-bold text-slate-800">5+ năm rèn nghề thực chiến</span>
+                  <span className="font-mono text-sm md:text-ppt-label font-semibold text-sky-700">
+                    React • Next.js • TypeScript
+                  </span>
+                </div>
+              </div>
+
+              <div className="md:col-span-6 relative flex flex-col justify-center gap-4 md:gap-5">
+                <div className="hidden md:block absolute left-10 top-12 bottom-12 w-0.5 bg-slate-200" aria-hidden="true" />
+                {PAST_TIMELINE.map((item) => {
+                  const isConflict = item.tone === "rose";
+                  const badgeStyle =
+                    item.tone === "sky"
+                      ? "bg-sky-600 text-white"
+                      : item.tone === "indigo"
+                        ? "bg-indigo-600 text-white"
+                        : "bg-rose-600 text-white";
+                  const periodStyle =
+                    item.tone === "sky"
+                      ? "bg-sky-100 text-sky-800"
+                      : item.tone === "indigo"
+                        ? "bg-indigo-100 text-indigo-800"
+                        : "bg-rose-100 text-rose-800";
+
+                  return (
+                    <div
+                      key={item.step}
+                      className={`relative bg-white rounded-3xl p-5 md:px-6 md:py-5 border ppt-block flex items-center gap-5 card-hover ${
+                        isConflict ? "border-rose-300" : "border-slate-200/90"
+                      }`}
+                    >
+                      <div className={`w-14 h-14 md:w-16 md:h-16 rounded-2xl ${badgeStyle} flex items-center justify-center shrink-0 z-10 shadow-sm`}>
+                        {renderTimelineIcon(item.tone)}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2.5 mb-1.5">
+                          <span className="font-mono text-sm md:text-ppt-label font-bold text-slate-500">{item.step}</span>
+                          <span className={`px-3 py-0.5 rounded-full text-sm md:text-ppt-label font-bold ${periodStyle}`}>
+                            {item.period}
+                          </span>
+                        </div>
+                        <h3 className="text-xl md:text-ppt-h3 font-bold text-slate-900">{item.title}</h3>
+                        <p className="text-base md:text-ppt-body text-slate-700 mt-1">{item.desc}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        );
+
+      case 2:
+        return (
+          <section className={`${shellBase} bg-[#F4F7FB] text-slate-900`}>
+            <header className="shrink-0">
+              <p className="text-sm md:text-ppt-eyebrow font-bold uppercase text-sky-700">
+                Tập 2 • Sơ lược hiện tại
+              </p>
+              <h2 className="text-3xl md:text-ppt-h2 font-extrabold text-slate-900 mt-1.5">
+                Tuổi 27: Xây lại nền móng từ gốc
+              </h2>
+            </header>
+
+            <div className="mt-6 md:mt-8 flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-7 md:gap-10 items-center">
+              <div className="md:col-span-6 flex flex-col justify-center gap-4 md:gap-5 order-2 md:order-1">
+                {PRESENT_PILLARS.map((item) => {
+                  const iconStyle =
+                    item.tone === "sky"
+                      ? "bg-sky-100 text-sky-700"
+                      : item.tone === "emerald"
+                        ? "bg-emerald-100 text-emerald-700"
+                        : "bg-indigo-100 text-indigo-700";
+
+                  return (
+                    <div
+                      key={item.id}
+                      className="bg-white rounded-3xl p-5 md:px-6 md:py-5 border border-slate-200/90 ppt-block flex items-center gap-5 card-hover"
+                    >
+                      <div className={`w-14 h-14 md:w-16 md:h-16 rounded-2xl ${iconStyle} flex items-center justify-center shrink-0`}>
+                        {renderPresentIcon(item.id)}
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="text-xl md:text-ppt-h3 font-bold text-slate-900">{item.title}</h3>
+                        <p className="text-base md:text-ppt-body text-slate-700 mt-1.5">{item.desc}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="md:col-span-6 flex flex-col gap-4 order-1 md:order-2">
+                <div className="aspect-video w-full rounded-3xl overflow-hidden ppt-block border border-slate-200/90 bg-slate-900">
+                  <img src="/images/present.jpg" alt="Thói quen kỷ luật hằng ngày" className="w-full h-full object-cover" />
+                </div>
+                <div className="bg-white rounded-2xl px-6 py-4 border border-slate-200/90 ppt-block-sub flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-base md:text-ppt-sm font-bold text-slate-800">Kỷ luật tạo nền tảng vững bền</span>
+                  <span className="font-mono text-sm md:text-ppt-label font-semibold text-emerald-700">
+                    FPL • Tiếng Anh • 105kg → 94kg
+                  </span>
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+
+      case 3:
+        return (
+          <section className={`${shellBase} bg-slate-950 text-white bg-grid-pattern justify-center`}>
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-center w-full my-auto">
+              <div className="md:col-span-6 space-y-6">
+                <span className="inline-block px-4 py-1.5 rounded-full bg-sky-600 text-white text-sm md:text-ppt-label font-bold tracking-wider uppercase">
+                  Trọng tâm • Tập 3
+                </span>
+
+                <h2 className="text-4xl md:text-ppt-h1 font-extrabold tracking-tight">
+                  TÔI CỦA
+                  <br />
+                  <span className="bg-gradient-to-r from-sky-400 to-indigo-400 bg-clip-text text-transparent">
+                    TƯƠNG LAI
+                  </span>
+                </h2>
+
+                <p className="text-xl md:text-ppt-h3 font-bold text-sky-300 leading-snug">
+                  Từ Senior Frontend Developer đến Tech Lead / Product Owner
+                </p>
+
+                <p className="text-base md:text-ppt-body text-slate-300 max-w-xl">
+                  Nâng cấp vị thế • Dẫn dắt đội ngũ • Kiến tạo giá trị bền vững trong 3–5 năm tới.
+                </p>
+
+                {!isPrint && (
+                  <div className="pt-2">
+                    <button
+                      type="button"
+                      onClick={() => goTo(4)}
+                      className="btn-cta cursor-pointer inline-flex items-center gap-2.5 px-7 py-3.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-base md:text-ppt-body font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                    >
+                      Xem đích đến &amp; khoảng trống <ArrowRight className="w-5 h-5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="md:col-span-6">
+                <div className="aspect-video w-full rounded-3xl overflow-hidden ring-1 ring-sky-400/25 ppt-block-dark bg-slate-900">
+                  <img src="/images/future.jpg" alt="Kiến trúc hệ thống Tech Lead" className="w-full h-full object-cover" />
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+
+      case 4:
+        return (
+          <section className={`${shellBase} bg-[#F4F7FB] text-slate-900`}>
+            <header className="shrink-0">
+              <p className="text-sm md:text-ppt-eyebrow font-bold uppercase text-sky-700">
+                Tập 3 • Định hướng 3–5 năm
+              </p>
+              <h2 className="text-3xl md:text-ppt-h2 font-extrabold text-slate-900 mt-1.5">
+                Đích đến rõ ràng &amp; Khoảng trống cần lấp
+              </h2>
+            </header>
+
+            <div className="mt-6 md:mt-7 flex-1 min-h-0 flex flex-col justify-center gap-7">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-7">
+                {FUTURE_KPIS.map((item) => {
+                  const barClass =
+                    item.id === "fpl"
+                      ? "bg-sky-500"
+                      : item.id === "lead"
+                        ? "bg-indigo-500"
+                        : "bg-emerald-500";
+                  return (
+                    <div
+                      key={item.id}
+                      className="bg-white rounded-3xl p-6 md:p-7 border border-slate-200/90 ppt-block flex flex-col justify-between card-hover"
+                    >
+                      <div>
+                        <div className={`h-1.5 w-16 rounded-full ${barClass} mb-5`} />
+                        <div className="flex items-center gap-4">
+                          <div className={`w-12 h-12 rounded-2xl ${item.bg} flex items-center justify-center shrink-0`}>
+                            {renderKpiIcon(item.id)}
+                          </div>
+                          <div className={`text-3xl md:text-ppt-kpi font-black tabular-nums whitespace-nowrap ${item.accent}`}>
+                            {item.kpi}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="mt-5">
+                        <h3 className="text-xl md:text-ppt-h3 font-bold text-slate-900">{item.title}</h3>
+                        <p className="text-base md:text-ppt-body text-slate-600 mt-1.5">{item.sub}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="bg-sky-50/90 border border-sky-200/90 rounded-3xl p-6 md:p-7 space-y-5 ppt-panel">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-sm md:text-ppt-label font-extrabold tracking-wider text-sky-900 uppercase">
+                    Bản đồ chuyển hóa năng lực
+                  </span>
+                  {!isPrint && (
+                    <button
+                      type="button"
+                      onClick={() => goTo(5)}
+                      className="cursor-pointer text-sm md:text-ppt-label font-bold text-sky-700 hover:text-sky-900 inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 rounded"
+                    >
+                      Kiểm chứng bằng SMART <ArrowRight className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-[1fr_36px_1fr_36px_1fr] items-stretch gap-3">
+                  {GAP_MAP.map((step, idx) => (
+                    <React.Fragment key={step.stage}>
+                      <div className={`bg-white rounded-2xl p-5 md:p-6 border ${step.borderClass} flex flex-col justify-between ppt-block-sub`}>
+                        <div>
+                          <span className={`inline-block px-3 py-1 rounded-full text-sm md:text-ppt-label font-bold ${step.badgeClass}`}>
+                            {step.stage}
+                          </span>
+                          <h3 className="text-lg md:text-ppt-h3 font-bold text-slate-900 mt-3 md:whitespace-nowrap">
+                            {step.title}
+                          </h3>
+                        </div>
+                        <p className="text-base md:text-ppt-sm text-slate-700 mt-2">{step.desc}</p>
+                      </div>
+                      {idx < GAP_MAP.length - 1 && <StageConnector tone="sky" />}
+                    </React.Fragment>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+
+      case 5:
+        return (
+          <section className={`${shellBase} bg-[#F4F7FB] text-slate-900`}>
+            <header className="shrink-0">
+              <p className="text-sm md:text-ppt-eyebrow font-bold uppercase text-sky-700">
+                Tập 3 • Mô hình SMART
+              </p>
+              <h2 className="text-3xl md:text-ppt-h2 font-extrabold text-slate-900 mt-1.5">
+                Hiện thực hóa mục tiêu bằng SMART
+              </h2>
+            </header>
+
+            <div className="mt-6 md:mt-8 flex-1 min-h-0 flex flex-col justify-between gap-6">
+              <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-5 items-stretch">
+                {SMART_ITEMS.map((item) => (
+                  <div
+                    key={item.letter}
+                    className="bg-white rounded-3xl p-6 border border-slate-200/90 ppt-block text-center flex flex-col items-center card-hover"
+                  >
+                    <div className={`w-full h-2 rounded-full ${item.bar} mb-6`} />
+                    <div
+                      className={`w-[72px] h-[72px] rounded-2xl ${item.bar} text-white text-4xl font-black flex items-center justify-center shadow-md`}
+                    >
+                      {item.letter}
+                    </div>
+                    <h3 className="text-xl md:text-ppt-h3 font-bold text-slate-900 mt-5">{item.en}</h3>
+                    <div className={`text-sm md:text-ppt-label font-bold ${item.text} mt-1`}>{item.vi}</div>
+                    <p className="text-base md:text-ppt-sm text-slate-700 mt-4 leading-relaxed">{item.desc}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="bg-sky-50 border border-sky-200/90 rounded-2xl px-7 py-5 flex items-center gap-4 shrink-0 ppt-panel">
+                <CheckCircle2 className="w-7 h-7 text-sky-700 shrink-0" />
+                <p className="text-base md:text-ppt-body font-semibold text-slate-900">
+                  S → M → A → R → T: Mục tiêu rõ ràng — đo lường bằng con số — gắn chặt mốc thời gian thực thi.
+                </p>
+              </div>
+            </div>
+          </section>
+        );
+
+      case 6:
+        return (
+          <section className={`${shellBase} bg-[#F4F7FB] text-slate-900`}>
+            <header className="shrink-0">
+              <p className="text-sm md:text-ppt-eyebrow font-bold uppercase text-sky-700">
+                Tập 3 • Action Plan tại FPL
+              </p>
+              <h2 className="text-3xl md:text-ppt-h2 font-extrabold text-slate-900 mt-1.5">
+                Lộ trình 6 kỳ: Học thuật song hành Sản phẩm
+              </h2>
+            </header>
+
+            <div className="mt-6 md:mt-8 flex-1 min-h-0 flex flex-col justify-between gap-6">
+              <div className="flex-1 grid grid-cols-1 md:grid-cols-[1fr_36px_1fr_36px_1fr] items-stretch gap-3">
+                {ROADMAP_PHASES.map((phase, idx) => (
+                  <React.Fragment key={phase.id}>
+                    <div className="bg-white rounded-3xl p-6 md:p-7 border border-slate-200/90 ppt-block flex flex-col card-hover">
+                      <div className={`h-2 rounded-full ${phase.bar} mb-5`} />
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={`px-3.5 py-1 rounded-full text-sm md:text-ppt-label font-bold ${phase.badge}`}>
+                          {phase.tag}
+                        </span>
+                        <span className="font-mono text-sm md:text-ppt-label font-bold text-slate-700">{phase.sem}</span>
+                      </div>
+                      <div className={`w-14 h-14 rounded-2xl ${phase.badge} flex items-center justify-center my-5`}>
+                        {renderPhaseIcon(phase.id)}
+                      </div>
+                      <h3 className="text-xl md:text-ppt-h3 font-bold text-slate-900">{phase.title}</h3>
+                      <ul className="mt-4 space-y-4 text-base md:text-ppt-body text-slate-700">
+                        {phase.bullets.map((bullet) => (
+                          <li key={bullet} className="flex items-start gap-3">
+                            <CheckCircle2 className="w-6 h-6 text-sky-600 shrink-0 mt-0.5" />
+                            <span>{bullet}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    {idx < ROADMAP_PHASES.length - 1 && <StageConnector tone="slate" />}
+                  </React.Fragment>
+                ))}
+              </div>
+
+              <div className="bg-slate-900 text-white rounded-2xl px-7 py-5 flex items-center gap-4 shrink-0 ppt-block-dark">
+                <Zap className="w-7 h-7 text-sky-400 shrink-0" />
+                <p className="text-base md:text-ppt-body font-semibold">
+                  Biến mỗi kỳ học tại FPL thành một bản nâng cấp thực thụ của năng lực lẫn thương hiệu giathuc.dev.
+                </p>
+              </div>
+            </div>
+          </section>
+        );
+
+      case 7:
+        return (
+          <section className={`${shellBase} bg-[#F4F7FB] text-slate-900`}>
+            <header className="shrink-0">
+              <p className="text-sm md:text-ppt-eyebrow font-bold uppercase text-sky-700">
+                Tập 3 • Live Sprint
+              </p>
+              <h2 className="text-3xl md:text-ppt-h2 font-extrabold text-slate-900 mt-1.5">
+                3 hành động đang thực thi ngay lúc này
+              </h2>
+            </header>
+
+            <div className="mt-6 md:mt-8 flex-1 min-h-0 flex flex-col justify-between gap-5 md:gap-6">
+              {LIVE_SPRINTS.map((sprint) => (
+                <div
+                  key={sprint.num}
+                  className="flex-1 bg-white rounded-3xl p-5 md:px-8 md:py-6 border border-slate-200/90 ppt-block flex flex-wrap md:flex-nowrap items-center justify-between gap-5 card-hover"
+                >
+                  <div className="flex items-center gap-5 min-w-0">
+                    <div
+                      className={`w-14 h-14 md:w-16 md:h-16 rounded-2xl ${sprint.bg} text-white font-mono font-extrabold text-xl md:text-2xl flex items-center justify-center shrink-0`}
+                    >
+                      {sprint.num}
+                    </div>
+                    <div className={`w-14 h-14 rounded-2xl ${sprint.iconBg} hidden sm:flex items-center justify-center shrink-0`}>
+                      {renderSprintIcon(sprint.id)}
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-xl md:text-ppt-h3 font-bold text-slate-900">{sprint.title}</h3>
+                      <p className="text-base md:text-ppt-body text-slate-700 mt-1">{sprint.desc}</p>
+                    </div>
+                  </div>
+                  <span
+                    className={`md:w-[310px] text-center px-5 py-3 rounded-full text-sm md:text-ppt-label font-bold shrink-0 ${sprint.badge}`}
+                  >
+                    {sprint.cadence}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+
+      case 8:
+        return (
+          <section className={`${shellBase} bg-[#F4F7FB] text-slate-900`}>
+            <header className="shrink-0">
+              <p className="text-sm md:text-ppt-eyebrow font-bold uppercase text-sky-700">
+                Tập 3 • Giá trị cốt lõi
+              </p>
+              <h2 className="text-3xl md:text-ppt-h2 font-extrabold text-slate-900 mt-1.5">
+                Gia đình là gốc rễ, cộng đồng là lan tỏa
+              </h2>
+            </header>
+
+            <div className="mt-6 md:mt-8 flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-7 md:gap-10 items-center">
+              <div className="md:col-span-6 flex flex-col gap-4">
+                <div className="aspect-video w-full rounded-3xl overflow-hidden ppt-block border border-slate-200/90 bg-slate-900">
+                  <img src="/images/family.jpg" alt="Gia đình tại Củ Chi" className="w-full h-full object-cover" />
+                </div>
+                <div className="bg-white rounded-2xl px-6 py-4 border border-slate-200/90 ppt-block-sub flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-base md:text-ppt-sm font-bold text-slate-800">Củ Chi — Điểm tựa tinh thần mỗi ngày</span>
+                  <span className="font-mono text-sm md:text-ppt-label font-semibold text-rose-600">
+                    Gia đình • Cộng đồng
+                  </span>
+                </div>
+              </div>
+
+              <div className="md:col-span-6 flex flex-col justify-center gap-6">
+                <div className="bg-white rounded-3xl p-6 md:p-7 border border-slate-200/90 ppt-block flex flex-col justify-center card-hover">
+                  <div className="flex items-center gap-4">
+                    <div className="w-14 h-14 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                      <Heart className="w-7 h-7" />
+                    </div>
+                    <h3 className="text-xl md:text-ppt-h3 font-bold text-slate-900">
+                      Gốc rễ — Báo hiếu gia đình tại Củ Chi
+                    </h3>
+                  </div>
+                  <p className="text-base md:text-ppt-body text-slate-700 mt-4 leading-relaxed">
+                    Sống gần quê nhà, trực tiếp đồng hành và chăm sóc mẹ trong cuộc sống hằng ngày.
+                  </p>
+                </div>
+
+                <div className="bg-white rounded-3xl p-6 md:p-7 border border-slate-200/90 ppt-block flex flex-col justify-center card-hover">
+                  <div className="flex items-center gap-4">
+                    <div className="w-14 h-14 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                      <Users className="w-7 h-7" />
+                    </div>
+                    <h3 className="text-xl md:text-ppt-h3 font-bold text-slate-900">
+                      Lan tỏa — Chia sẻ tri thức Code &amp; AI
+                    </h3>
+                  </div>
+                  <p className="text-base md:text-ppt-body text-slate-700 mt-4 leading-relaxed">
+                    Đồng hành cùng cộng đồng nhỏ, hướng dẫn kiến thức lập trình và ứng dụng AI thực tế.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+
+      case 9:
+      default:
+        return (
+          <section
+            className={
+              isPrint
+                ? "w-[1600px] h-[900px] px-24 py-12 bg-slate-950 text-white bg-grid-pattern flex flex-col items-center justify-center text-center gap-8 overflow-hidden"
+                : "w-full px-6 py-12 md:w-[1600px] md:h-[900px] md:px-24 md:py-12 bg-slate-950 text-white bg-grid-pattern flex flex-col items-center justify-center text-center gap-7 md:gap-8"
+            }
+          >
+            <span className="inline-block px-6 py-2.5 rounded-full bg-slate-900 border border-sky-400/40 text-sky-300 text-sm md:text-ppt-label font-bold tracking-wider uppercase">
+              End Credits • Cảm ơn thầy và các bạn đã lắng nghe
+            </span>
+
+            <blockquote className="text-2xl md:text-[48px] md:leading-[1.3] font-extrabold text-white max-w-[1160px] text-balance">
+              &ldquo;Kinh nghiệm giúp đi nhanh, nền tảng vững giúp đi xa — và gia đình là lý do để không ngừng tiến bước.&rdquo;
+            </blockquote>
+
+            <div className="w-44 h-1.5 bg-sky-500 mx-auto rounded-full" />
+
+            <div className="flex flex-wrap justify-center gap-4 pt-1">
+              <span className="px-6 py-3 rounded-full bg-slate-900 border border-slate-700 text-base md:text-ppt-body font-semibold text-slate-100 ppt-block-dark">
+                Nguyễn Hoàng Gia Thức
+              </span>
+              <span className="px-6 py-3 rounded-full bg-slate-900 border border-slate-700 font-mono text-base md:text-ppt-body font-bold text-sky-400 ppt-block-dark">
+                PS53214 • PDP102.03
+              </span>
+              <a
+                href="https://www.linkedin.com/in/giathuc/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-cta cursor-pointer inline-flex items-center gap-2.5 px-7 py-3 rounded-full bg-sky-600 hover:bg-sky-500 text-white text-base md:text-ppt-body font-bold ppt-block-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              >
+                <Linkedin className="w-5 h-5" /> linkedin.com/in/giathuc
+              </a>
+              <a
+                href="https://esgantall.vercel.app/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-cta cursor-pointer inline-flex items-center gap-2.5 px-7 py-3 rounded-full bg-sky-600 hover:bg-sky-500 text-white text-base md:text-ppt-body font-bold ppt-block-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              >
+                <img
+                  src="/images/esgantall-logo.png"
+                  alt="ESGAntall"
+                  className="w-6 h-6 rounded-md object-contain shrink-0"
+                />
+                esgantall.vercel.app
+              </a>
+            </div>
+
+            {!isPrint && (
+              <p className="text-sm md:text-ppt-label text-slate-400 pt-2">
+                Phím tắt: <span className="font-mono text-slate-300">R</span> về đầu •{" "}
+                <span className="font-mono text-slate-300">G</span> tổng quan 10 slide •{" "}
+                <span className="font-mono text-slate-300">B</span> màn hình đen Q&amp;A
+              </p>
+            )}
+          </section>
+        );
+    }
+  };
+
+  const stageThemeBg = activeSlide.theme === "dark" ? "bg-slate-950" : "bg-[#F4F7FB]";
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-950">
-      {/* Browser Chrome — Menu limited to 3 items */}
-      <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-900/95 backdrop-blur px-4 sm:px-8 py-3">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0 flex-1">
-            <div className="hidden sm:flex items-center gap-1.5 shrink-0">
-              <span className="w-3 h-3 rounded-full bg-rose-500 inline-block" />
-              <span className="w-3 h-3 rounded-full bg-amber-400 inline-block" />
-              <span className="w-3 h-3 rounded-full bg-emerald-500 inline-block" />
+    <div className={`h-dvh flex flex-col overflow-hidden ${stageThemeBg}`}>
+      {/* Always-visible 3px Progress Bar */}
+      <div className="fixed top-0 inset-x-0 z-50 h-[3px] bg-slate-800/80 print:hidden">
+        <div
+          className="h-full bg-gradient-to-r from-sky-400 to-indigo-500 transition-all duration-300"
+          style={{ width: `${((current + 1) / SLIDES.length) * 100}%` }}
+        />
+      </div>
+
+      {/* Full-Width Balanced 44px Browser Chrome (Auto-hides in Fullscreen or via 'H') */}
+      {!chromeHidden && (
+        <header className="shrink-0 z-40 h-11 border-b border-slate-800 bg-slate-900/95 backdrop-blur px-4 sm:px-6 grid grid-cols-[1fr_auto_1fr] items-center gap-3 print:hidden">
+          <div className="justify-self-start flex items-center gap-3 min-w-0 max-w-full">
+            <div className="hidden md:flex items-center gap-1.5 shrink-0" aria-hidden="true">
+              <span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block" />
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block" />
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
             </div>
             <button
               type="button"
               onClick={() => goTo(0)}
-              className="flex items-center gap-2 bg-slate-800/90 hover:bg-slate-800 border border-slate-700/80 rounded-full px-4 py-1.5 text-sm font-mono text-sky-300 truncate max-w-xs sm:max-w-md transition"
+              aria-label="Về trang bìa giathuc.dev"
+              className="cursor-pointer flex items-center gap-1.5 bg-slate-800/90 hover:bg-slate-800 border border-slate-700/80 rounded-full px-3 py-1 text-sm font-mono text-sky-300 truncate max-w-[180px] sm:max-w-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
             >
-              <Lock className="w-4 h-4 text-emerald-400 shrink-0" />
+              <Lock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
               <span className="truncate">{activeSlide.url}</span>
             </button>
           </div>
 
-          <nav className="flex items-center gap-1.5 bg-slate-800/70 p-1 rounded-full border border-slate-700/60">
+          <nav
+            aria-label="Các tập nội dung"
+            className="justify-self-center hidden lg:flex items-center gap-1 bg-slate-800/70 p-0.5 rounded-full border border-slate-700/60"
+          >
             {[
               { label: "01. Quá khứ", idx: 1 },
               { label: "02. Hiện tại", idx: 2 },
@@ -137,7 +900,7 @@ export default function SlideDeck() {
                   key={item.idx}
                   type="button"
                   onClick={() => goTo(item.idx)}
-                  className={`px-4 py-1.5 rounded-full text-sm font-semibold transition whitespace-nowrap ${
+                  className={`cursor-pointer px-3.5 py-1 rounded-full text-sm font-semibold transition whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                     isActive
                       ? "bg-sky-600 text-white"
                       : "text-slate-300 hover:text-white hover:bg-slate-700/70"
@@ -149,662 +912,213 @@ export default function SlideDeck() {
             })}
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="justify-self-end flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => goTo(current - 1)}
               disabled={current === 0}
-              className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition disabled:opacity-35"
-              title="Slide trước"
+              aria-label="Slide trước"
+              title="Slide trước (← / PgUp)"
+              className="cursor-pointer p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition disabled:opacity-35 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
             >
-              <ChevronLeft className="w-5 h-5" />
+              <ChevronLeft className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={() => setShowOverview(true)}
-              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-mono font-semibold text-slate-200 transition"
+              aria-label="Mở tổng quan 10 slide"
+              title="Tổng quan 10 slide (G)"
+              className="cursor-pointer px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-mono font-semibold text-slate-100 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
             >
-              {current + 1} / {SLIDES.length}
+              {activeSlide.number} / {SLIDES.length}
             </button>
             <button
               type="button"
               onClick={() => goTo(current + 1)}
               disabled={current === SLIDES.length - 1}
-              className="p-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white transition disabled:opacity-35"
-              title="Slide tiếp"
+              aria-label="Slide tiếp theo"
+              title="Slide tiếp theo (→ / PgDn / Space)"
+              className="cursor-pointer p-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white transition disabled:opacity-35 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
             >
-              <ChevronRight className="w-5 h-5" />
+              <ChevronRight className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowNotes((prev) => !prev)}
+              aria-label="Bật hoặc tắt ghi chú thuyết trình"
+              title="Ghi chú thuyết trình (N)"
+              className={`cursor-pointer p-1.5 rounded-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                showNotes
+                  ? "bg-sky-600 text-white"
+                  : "bg-slate-800 hover:bg-slate-700 text-slate-200"
+              }`}
+            >
+              <FileText className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              aria-label="In hoặc xuất PDF 10 slide"
+              title="Xuất PDF 10 slide 16:9 (Ctrl+P)"
+              className="cursor-pointer hidden sm:inline-flex p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            >
+              <Printer className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setChromeHidden(true)}
+              aria-label="Ẩn thanh điều hướng"
+              title="Ẩn thanh điều hướng (H)"
+              className="cursor-pointer hidden sm:inline-flex p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            >
+              <EyeOff className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={toggleFullscreen}
-              className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition"
-              title="Toàn màn hình"
+              aria-label={isFullscreen ? "Thoát toàn màn hình" : "Trình chiếu toàn màn hình"}
+              title="Toàn màn hình (F)"
+              className="cursor-pointer p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
             >
-              <Maximize2 className="w-5 h-5" />
+              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
             </button>
           </div>
-        </div>
-        <div className="w-full h-1 bg-slate-800 mt-2.5 rounded-full overflow-hidden">
+        </header>
+      )}
+
+      {/* Main 16:9 Scaled Stage */}
+      <main
+        ref={stageRef}
+        className={`relative flex-1 min-h-0 flex items-center justify-center print:hidden ${
+          isDesktopStage ? "overflow-hidden" : "overflow-y-auto items-start"
+        } ${stageThemeBg}`}
+      >
+        {stageMetrics === null ? (
+          <div className="opacity-0 pointer-events-none" aria-hidden="true" />
+        ) : stageMetrics.isDesktop ? (
           <div
-            className="h-full bg-gradient-to-r from-sky-400 to-indigo-500 transition-all duration-300"
-            style={{ width: `${((current + 1) / SLIDES.length) * 100}%` }}
-          />
-        </div>
-      </header>
-
-      {/* Main Slide Stage */}
-      <main className="relative flex-1 flex items-center justify-center">
-        {current === 0 && (
-          <section className="w-full min-h-[calc(100vh-72px)] bg-slate-950 text-white flex items-center bg-grid-pattern">
-            <div className="max-w-7xl mx-auto w-full px-6 sm:px-12 py-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-              <div className="lg:col-span-5 space-y-6">
-                <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-300 text-sm font-semibold tracking-wide">
-                  <span className="w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse" />
-                  PDP102.03 • GV: THẦY VŨ HỒNG ÂN
-                </div>
-
-                <h1 className="text-5xl sm:text-7xl font-extrabold tracking-tight leading-[1.03]">
-                  Xin chào,
-                  <br />
-                  tôi là Web
-                  <br />
-                  <span className="bg-gradient-to-r from-sky-400 to-indigo-400 bg-clip-text text-transparent">
-                    Developer.
-                  </span>
-                </h1>
-
-                <p className="text-base sm:text-xl text-slate-300 leading-relaxed max-w-lg">
-                  <strong className="text-white">Nguyễn Hoàng Gia Thức (PS53214)</strong> — 5+ năm thực chiến Frontend (React, Next.js), đang hoàn thiện bằng FPT Polytechnic để bứt phá lên Tech Lead.
-                </p>
-
-                <div className="flex flex-wrap items-center gap-3.5 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => goTo(1)}
-                    className="btn-cta inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-sky-600 hover:bg-sky-500 text-white text-base font-bold shadow-lg shadow-sky-500/25"
-                  >
-                    Khám phá hành trình <ArrowRight className="w-5 h-5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowProfile(true)}
-                    className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-base font-semibold transition"
-                  >
-                    Hồ sơ nhanh
-                  </button>
-                </div>
-              </div>
-
-              <div className="lg:col-span-7 grid grid-cols-12 gap-5">
-                <div className="col-span-12 sm:col-span-6 bg-slate-900/90 border border-slate-800 rounded-3xl p-5 flex flex-col justify-between card-hover">
-                  <div>
-                    <div className="font-bold text-white text-xl">Bộ phim cuộc đời</div>
-                    <div className="text-sm text-slate-400 mt-1">Củ Chi, TP. Hồ Chí Minh • FPL</div>
-                  </div>
-                  <div className="relative my-4 rounded-2xl overflow-hidden border border-slate-800">
-                    <img src="/images/past.jpg" alt="Workspace" className="w-full h-40 object-cover" />
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-800 border border-slate-700 text-xs font-bold text-white">
-                      <Zap className="w-3.5 h-3.5 text-sky-400" /> SENIOR FRONTEND
-                    </span>
-                    <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-xs font-bold text-sky-300">
-                      5+ NĂM • ISTJ
-                    </span>
-                  </div>
-                </div>
-
-                <div className="col-span-12 sm:col-span-6 rounded-3xl overflow-hidden border border-slate-800 bg-slate-900 card-hover">
-                  <img src="/images/portrait.jpg" alt="Nguyễn Hoàng Gia Thức" className="w-full h-80 sm:h-full max-h-[350px] object-cover" />
-                </div>
-
-                <div className="col-span-12 sm:col-span-7 rounded-3xl bg-gradient-to-br from-sky-600 via-indigo-600 to-violet-600 p-6 flex flex-col justify-between text-white shadow-lg card-hover">
-                  <p className="text-sm sm:text-base font-medium text-sky-100 leading-snug">
-                    Những môi trường thực chiến
-                    <br />
-                    đã rèn giũa bản lĩnh nghề nghiệp
-                  </p>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-4 font-extrabold text-base sm:text-lg tracking-tight">
-                    <span>VieON</span>
-                    <span className="text-white/50">•</span>
-                    <span>DatVietVAC</span>
-                    <span className="text-white/50">•</span>
-                    <span>Shopee</span>
-                    <span className="text-white/50">•</span>
-                    <span>GHTK</span>
-                  </div>
-                </div>
-
-                <div className="col-span-12 sm:col-span-5 grid grid-cols-3 gap-3.5 place-items-center">
-                  <button type="button" onClick={() => goTo(1)} title="React / Next.js" className="w-16 h-16 rounded-full bg-slate-900 border border-slate-800 hover:border-sky-400 flex items-center justify-center text-sm font-bold text-sky-400 transition card-hover">React</button>
-                  <a href="https://www.linkedin.com/in/giathuc/" target="_blank" rel="noopener noreferrer" title="LinkedIn" className="w-16 h-16 rounded-full bg-slate-900 border border-slate-800 hover:border-sky-400 flex items-center justify-center text-sky-400 transition card-hover">
-                    <Linkedin className="w-6 h-6" />
-                  </a>
-                  <button type="button" onClick={() => goTo(3)} title="Tương lai Tech Lead" className="w-16 h-16 rounded-full bg-slate-900 border border-slate-800 hover:border-indigo-400 flex items-center justify-center text-indigo-400 transition card-hover">
-                    <Rocket className="w-6 h-6" />
-                  </button>
-                  <button type="button" onClick={() => goTo(5)} title="Sơ đồ SMART" className="w-16 h-16 rounded-full bg-slate-900 border border-slate-800 hover:border-emerald-400 flex items-center justify-center text-xs font-bold text-emerald-400 transition card-hover">SMART</button>
-                  <button type="button" onClick={() => goTo(6)} title="Lộ trình 6 kỳ FPL" className="w-16 h-16 rounded-full bg-slate-900 border border-slate-800 hover:border-sky-400 flex items-center justify-center text-sm font-bold text-slate-200 transition card-hover">FPL</button>
-                  <button type="button" onClick={() => goTo(7)} title="AI & Automation" className="w-16 h-16 rounded-full bg-slate-900 border border-slate-800 hover:border-violet-400 flex items-center justify-center text-violet-400 transition card-hover">
-                    <Bot className="w-6 h-6" />
-                  </button>
-                </div>
+            style={{
+              width: ARTBOARD_W * stageMetrics.scale,
+              height: ARTBOARD_H * stageMetrics.scale,
+            }}
+            className="relative shrink-0"
+          >
+            <div
+              style={{
+                width: ARTBOARD_W,
+                height: ARTBOARD_H,
+                transform: `scale(${stageMetrics.scale})`,
+                transformOrigin: "top left",
+              }}
+            >
+              <div key={current} className="slide-enter w-full h-full">
+                {renderSlide(current, false)}
               </div>
             </div>
-          </section>
-        )}
-
-        {current === 1 && (
-          <section className="w-full min-h-[calc(100vh-72px)] bg-slate-50 text-slate-900 flex items-center">
-            <div className="max-w-7xl mx-auto w-full px-6 sm:px-12 py-8 space-y-7">
-              <div>
-                <p className="text-sm sm:text-base font-bold tracking-wider uppercase text-sky-600">Tập 1 • Sơ lược quá khứ</p>
-                <h2 className="text-3xl sm:text-5xl font-extrabold text-slate-900 mt-1">Thực chiến 5 năm, thiếu một mảnh ghép</h2>
-              </div>
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                <div className="lg:col-span-6">
-                  <div className="rounded-3xl overflow-hidden shadow-xl border border-slate-200 card-hover">
-                    <img src="/images/past.jpg" alt="Frontend Workspace" className="w-full h-80 sm:h-[430px] object-cover" />
-                  </div>
-                </div>
-                <div className="lg:col-span-6 space-y-5">
-                  <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-start gap-4 card-hover">
-                    <div className="w-14 h-14 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
-                      <Code2 className="w-7 h-7" />
-                    </div>
-                    <div>
-                      <h3 className="text-xl font-bold text-slate-900">5+ Năm Frontend & App Dev</h3>
-                      <p className="text-base text-slate-600 mt-1">React, Next.js, TypeScript • VieON (DatVietVAC), AEYES, Nami, LOFIVN.</p>
-                    </div>
-                  </div>
-                  <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-start gap-4 card-hover">
-                    <div className="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                      <Award className="w-7 h-7" />
-                    </div>
-                    <div>
-                      <h3 className="text-xl font-bold text-slate-900">Bứt phá đa lĩnh vực</h3>
-                      <p className="text-base text-slate-600 mt-1">Nhân viên xuất sắc tháng/quý tại Shopee • Chăm sóc B2B GHTK • ISTJ.</p>
-                    </div>
-                  </div>
-                  <div className="bg-white rounded-2xl p-5 border border-rose-200/80 shadow-sm flex items-start gap-4 card-hover">
-                    <div className="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-                      <AlertTriangle className="w-7 h-7" />
-                    </div>
-                    <div>
-                      <h3 className="text-xl font-bold text-slate-900">Rào cản bằng cấp (2018–2021)</h3>
-                      <p className="text-base text-slate-600 mt-1">Bỏ dở ĐH Mở TP.HCM → Thiếu bằng chính quy cản trở cơ hội lên quản lý.</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {current === 2 && (
-          <section className="w-full min-h-[calc(100vh-72px)] bg-slate-50 text-slate-900 flex items-center">
-            <div className="max-w-7xl mx-auto w-full px-6 sm:px-12 py-8 space-y-7">
-              <div>
-                <p className="text-sm sm:text-base font-bold tracking-wider uppercase text-sky-600">Tập 2 • Sơ lược hiện tại</p>
-                <h2 className="text-3xl sm:text-5xl font-extrabold text-slate-900 mt-1">Tuổi 27: Nâng cấp bản thân từ gốc</h2>
-              </div>
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                <div className="lg:col-span-6 space-y-5 order-2 lg:order-1">
-                  <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-start gap-4 card-hover">
-                    <div className="w-14 h-14 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
-                      <GraduationCap className="w-7 h-7" />
-                    </div>
-                    <div>
-                      <h3 className="text-xl font-bold text-slate-900">FPT Polytechnic (2 năm / 6 kỳ)</h3>
-                      <p className="text-base text-slate-600 mt-1">Chương trình thực tế, thời gian ngắn gọn nhất để lấy bằng chính quy.</p>
-                    </div>
-                  </div>
-                  <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-start gap-4 card-hover">
-                    <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                      <Dumbbell className="w-7 h-7" />
-                    </div>
-                    <div>
-                      <h3 className="text-xl font-bold text-slate-900">Thói quen kỷ luật mỗi ngày</h3>
-                      <p className="text-base text-slate-600 mt-1">Tiếng Anh (Duolingo) • Đọc sách • Tập luyện (94kg → 105kg).</p>
-                    </div>
-                  </div>
-                  <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-start gap-4 card-hover">
-                    <div className="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                      <Compass className="w-7 h-7" />
-                    </div>
-                    <div>
-                      <h3 className="text-xl font-bold text-slate-900">Tư duy &quot;Ích kỷ&quot; tích cực</h3>
-                      <p className="text-base text-slate-600 mt-1">Đầu tư bản thân vững vàng trước để làm chỗ dựa cho gia đình tại Củ Chi.</p>
-                    </div>
-                  </div>
-                </div>
-                <div className="lg:col-span-6 order-1 lg:order-2">
-                  <div className="rounded-3xl overflow-hidden shadow-xl border border-slate-200 card-hover">
-                    <img src="/images/present.jpg" alt="Daily Habits" className="w-full h-80 sm:h-[430px] object-cover" />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {current === 3 && (
-          <section className="w-full min-h-[calc(100vh-72px)] bg-slate-950 text-white flex items-center">
-            <div className="max-w-7xl mx-auto w-full px-6 sm:px-12 py-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-              <div className="lg:col-span-6 space-y-6">
-                <span className="inline-block px-4 py-1.5 rounded-full bg-sky-600 text-white text-sm font-bold tracking-wider">
-                  TRỌNG TÂM • TẬP 3
-                </span>
-                <h2 className="text-5xl sm:text-7xl font-extrabold tracking-tight leading-tight">
-                  TÔI CỦA
-                  <br />
-                  <span className="bg-gradient-to-r from-sky-400 to-indigo-400 bg-clip-text text-transparent">TƯƠNG LAI</span>
-                </h2>
-                <p className="text-lg sm:text-2xl font-semibold text-sky-300">
-                  Nâng cấp vị thế • Dẫn dắt đội ngũ • Kiến tạo giá trị bền vững
-                </p>
-                <div className="flex flex-wrap gap-3 pt-1">
-                  <span className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-semibold text-slate-200">
-                    Khá+ FPL
-                  </span>
-                  <span className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-semibold text-slate-200">
-                    Tech Lead / PO
-                  </span>
-                  <span className="px-4 py-2 rounded-xl bg-indigo-600 text-sm font-semibold text-white">
-                    70M–100M / tháng
-                  </span>
-                </div>
-                <div className="pt-2">
-                  <button
-                    type="button"
-                    onClick={() => goTo(4)}
-                    className="btn-cta inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-base font-semibold"
-                  >
-                    Xem lộ trình chi tiết <ArrowRight className="w-5 h-5" />
-                  </button>
-                </div>
-              </div>
-              <div className="lg:col-span-6">
-                <div className="rounded-3xl overflow-hidden border border-slate-800 shadow-2xl card-hover">
-                  <img src="/images/future.jpg" alt="Tech Lead Architecture" className="w-full h-80 sm:h-[440px] object-cover" />
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {current === 4 && (
-          <section className="w-full min-h-[calc(100vh-72px)] bg-slate-50 text-slate-900 flex items-center">
-            <div className="max-w-7xl mx-auto w-full px-6 sm:px-12 py-8 space-y-7">
-              <div>
-                <p className="text-sm sm:text-base font-bold tracking-wider uppercase text-sky-600">Tập 3 • Định hướng 3–5 năm</p>
-                <h2 className="text-3xl sm:text-5xl font-extrabold text-slate-900 mt-1">Mục tiêu học tập & Lộ trình sự nghiệp</h2>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm card-hover">
-                  <div className="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center mb-4">
-                    <GraduationCap className="w-6 h-6" />
-                  </div>
-                  <div className="text-4xl font-extrabold text-sky-600">Loại Khá+</div>
-                  <div className="text-lg font-bold text-slate-900 mt-1.5">Tốt nghiệp FPL (2 năm / 6 kỳ)</div>
-                  <p className="text-sm text-slate-500 mt-1">Hoàn thiện bằng chính quy tối ưu</p>
-                </div>
-                <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm card-hover">
-                  <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4">
-                    <Rocket className="w-6 h-6" />
-                  </div>
-                  <div className="text-4xl font-extrabold text-indigo-600">Tech Lead</div>
-                  <div className="text-lg font-bold text-slate-900 mt-1.5">Hoặc Product Owner (3–5 năm)</div>
-                  <p className="text-sm text-slate-500 mt-1">Dẫn dắt đội ngũ & kiến trúc hệ thống</p>
-                </div>
-                <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm card-hover">
-                  <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
-                    <Banknote className="w-6 h-6" />
-                  </div>
-                  <div className="text-4xl font-extrabold text-emerald-600">70M – 100M</div>
-                  <div className="text-lg font-bold text-slate-900 mt-1.5">Thu nhập kỳ vọng / tháng</div>
-                  <p className="text-sm text-slate-500 mt-1">Mục tiêu 70 triệu VNĐ & dài hạn 100M</p>
-                </div>
-              </div>
-              <div className="bg-sky-50/90 border border-sky-200/70 rounded-3xl p-6 space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-bold tracking-wider text-sky-700 uppercase">Lộ trình chuyển hóa vị thế</span>
-                  <button
-                    type="button"
-                    onClick={() => goTo(5)}
-                    className="text-sm font-semibold text-sky-700 hover:text-sky-900 inline-flex items-center gap-1"
-                  >
-                    Xem sơ đồ SMART <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                  <div className="bg-white rounded-2xl p-5 border border-slate-200/70 card-hover">
-                    <div className="text-xs font-bold text-indigo-600">HIỆN TẠI</div>
-                    <div className="text-lg font-bold text-slate-900 mt-1">Senior Frontend (5+ năm)</div>
-                    <div className="text-sm text-slate-500 mt-1">Thực chiến vững, học FPL</div>
-                  </div>
-                  <div className="bg-white rounded-2xl p-5 border border-slate-200/70 card-hover">
-                    <div className="text-xs font-bold text-indigo-600">2 NĂM TỚI</div>
-                    <div className="text-lg font-bold text-slate-900 mt-1">Tốt nghiệp FPL (Khá+)</div>
-                    <div className="text-sm text-slate-500 mt-1">Đủ bằng chính quy</div>
-                  </div>
-                  <div className="bg-white rounded-2xl p-5 border border-slate-200/70 card-hover">
-                    <div className="text-xs font-bold text-indigo-600">3–5 NĂM TỚI</div>
-                    <div className="text-lg font-bold text-slate-900 mt-1">Tech Lead / PO</div>
-                    <div className="text-sm text-slate-500 mt-1">Quản lý • 70M–100M/th</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {current === 5 && (
-          <section className="w-full min-h-[calc(100vh-72px)] bg-slate-50 text-slate-900 flex items-center">
-            <div className="max-w-7xl mx-auto w-full px-6 sm:px-12 py-8 space-y-7">
-              <div>
-                <p className="text-sm sm:text-base font-bold tracking-wider uppercase text-sky-600">Tập 3 • Mô hình SMART</p>
-                <h2 className="text-3xl sm:text-5xl font-extrabold text-slate-900 mt-1">Sơ đồ SMART: Hiện thực hóa mục tiêu</h2>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                {[
-                  { l: "S", en: "Specific", vi: "Cụ thể", bar: "bg-sky-600", txt: "text-sky-600", desc: "Tốt nghiệp Khá+ FPL & đạt vị trí Tech Lead / PO." },
-                  { l: "M", en: "Measurable", vi: "Đo lường", bar: "bg-indigo-500", txt: "text-indigo-600", desc: "Thu nhập 70M–100M/th • Tích lũy 15tr / 3–4 tháng." },
-                  { l: "A", en: "Achievable", vi: "Khả thi", bar: "bg-emerald-600", txt: "text-emerald-600", desc: "Nền tảng 5+ năm Dev (VieON) & kỷ luật ISTJ." },
-                  { l: "R", en: "Relevant", vi: "Phù hợp", bar: "bg-amber-600", txt: "text-amber-600", desc: "Đúng ngành Web • Tự chủ tài chính & chăm sóc mẹ." },
-                  { l: "T", en: "Time-bound", vi: "Thời hạn", bar: "bg-rose-600", txt: "text-rose-600", desc: "2 năm (6 kỳ) xong FPL • 3–5 năm lên Tech Lead." },
-                ].map((item) => (
-                  <div key={item.l} className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm text-center card-hover">
-                    <div className={`h-2 rounded-full ${item.bar} mb-5`} />
-                    <div className={`w-16 h-16 mx-auto rounded-2xl ${item.bar} text-white text-3xl font-extrabold flex items-center justify-center shadow`}>
-                      {item.l}
-                    </div>
-                    <div className="text-lg font-bold text-slate-900 mt-4">{item.en}</div>
-                    <div className={`text-sm font-bold ${item.txt}`}>{item.vi}</div>
-                    <p className="text-sm text-slate-600 mt-2.5">{item.desc}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="bg-sky-50 border border-sky-200/70 rounded-2xl px-6 py-4 flex items-center gap-3">
-                <CheckCircle2 className="w-6 h-6 text-sky-600 shrink-0" />
-                <p className="text-base font-semibold text-slate-800">
-                  S → M → A → R → T: Mục tiêu rõ ràng, có con số đo lường và lộ trình thời gian cụ thể.
-                </p>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {current === 6 && (
-          <section className="w-full min-h-[calc(100vh-72px)] bg-slate-50 text-slate-900 flex items-center">
-            <div className="max-w-7xl mx-auto w-full px-6 sm:px-12 py-8 space-y-7">
-              <div>
-                <p className="text-sm sm:text-base font-bold tracking-wider uppercase text-sky-600">Tập 3 • Action Plan tại FPL</p>
-                <h2 className="text-3xl sm:text-5xl font-extrabold text-slate-900 mt-1">Lộ trình 6 kỳ xây dựng thương hiệu cá nhân</h2>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {[
-                  { id: 1, tag: "GIAI ĐOẠN 1", sem: "Kỳ 1 – 2", title: "Website Portfolio", desc: "Xây dựng hoàn chỉnh trang Portfolio cá nhân chuẩn UX/UI và hiệu năng.", bar: "bg-sky-600", badge: "bg-sky-50 text-sky-700", icon: <Globe className="w-7 h-7" /> },
-                  { id: 2, tag: "GIAI ĐOẠN 2", sem: "Kỳ 3 – 4", title: "Sản phẩm Demo", desc: "Phát triển nhiều sản phẩm thực tế (AI/Web) để trưng bày trên Portfolio.", bar: "bg-indigo-500", badge: "bg-indigo-50 text-indigo-700", icon: <Rocket className="w-7 h-7" /> },
-                  { id: 3, tag: "GIAI ĐOẠN 3", sem: "Kỳ 5 – 6", title: "SEO & Personal Brand", desc: "Chạy SEO cho website, xây dựng thương hiệu cá nhân thu hút khách Freelance.", bar: "bg-emerald-600", badge: "bg-emerald-50 text-emerald-700", icon: <TrendingUp className="w-7 h-7" /> },
-                ].map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setActivePhase(p.id)}
-                    className="text-left bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm card-hover"
-                  >
-                    <div className={`h-2 rounded-full ${p.bar} mb-5`} />
-                    <div className="flex items-center justify-between text-xs font-bold">
-                      <span className={`px-3 py-1 rounded-full ${p.badge}`}>{p.tag}</span>
-                      <span className="text-sm text-slate-500">{p.sem}</span>
-                    </div>
-                    <div className={`w-12 h-12 rounded-2xl ${p.badge} flex items-center justify-center my-4`}>{p.icon}</div>
-                    <h3 className="text-2xl font-bold text-slate-900">{p.title}</h3>
-                    <p className="text-base text-slate-600 mt-2">{p.desc}</p>
-                    <span className="inline-flex items-center gap-1 text-sm font-semibold text-sky-600 mt-4">
-                      Xem chi tiết <ChevronRight className="w-4 h-4" />
-                    </span>
-                  </button>
-                ))}
-              </div>
-              <div className="bg-slate-900 text-white rounded-2xl px-6 py-4 flex items-center gap-3">
-                <Zap className="w-6 h-6 text-sky-400 shrink-0" />
-                <p className="text-base font-semibold">
-                  Tư duy Web Dev: Biến mỗi kỳ học thành một phiên bản nâng cấp của chính sản phẩm giathuc.dev.
-                </p>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {current === 7 && (
-          <section className="w-full min-h-[calc(100vh-72px)] bg-slate-50 text-slate-900 flex items-center">
-            <div className="max-w-7xl mx-auto w-full px-6 sm:px-12 py-8 space-y-7">
-              <div>
-                <p className="text-sm sm:text-base font-bold tracking-wider uppercase text-sky-600">Tập 3 • Live Sprint</p>
-                <h2 className="text-3xl sm:text-5xl font-extrabold text-slate-900 mt-1">3 việc đang thực hiện ngay lúc này</h2>
-              </div>
-              <div className="space-y-5">
-                {[
-                  { n: "01", title: "Tiếng Anh mỗi ngày", desc: "Phản xạ giao tiếp & từ vựng chuyên ngành cho công việc, thuyết trình.", bg: "bg-sky-600", iconBg: "bg-sky-50 text-sky-600", icon: <Languages className="w-7 h-7" /> },
-                  { n: "02", title: "Tích lũy 15 triệu / 3–4 tháng", desc: "Kỷ luật tài chính ngắn hạn để tự chủ 100% học phí tại FPL.", bg: "bg-emerald-600", iconBg: "bg-emerald-50 text-emerald-600", icon: <PiggyBank className="w-7 h-7" /> },
-                  { n: "03", title: "Dự án công nghệ cá nhân", desc: "Phát triển công cụ tự động hóa & ứng dụng AI/Web thực tế.", bg: "bg-indigo-500", iconBg: "bg-indigo-50 text-indigo-600", icon: <Bot className="w-7 h-7" /> },
-                ].map((s) => (
-                  <div
-                    key={s.n}
-                    className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex flex-wrap sm:flex-nowrap items-center justify-between gap-4 card-hover"
-                  >
-                    <div className="flex items-center gap-5">
-                      <div className={`w-14 h-14 rounded-2xl ${s.bg} text-white font-extrabold text-xl flex items-center justify-center shrink-0`}>
-                        {s.n}
-                      </div>
-                      <div className={`w-12 h-12 rounded-2xl ${s.iconBg} flex items-center justify-center shrink-0`}>{s.icon}</div>
-                      <div>
-                        <h3 className="font-bold text-slate-900 text-xl sm:text-2xl">{s.title}</h3>
-                        <p className="text-base text-slate-600 mt-0.5">{s.desc}</p>
-                      </div>
-                    </div>
-                    <span className="px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-sm font-bold shrink-0">● In Progress</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {current === 8 && (
-          <section className="w-full min-h-[calc(100vh-72px)] bg-slate-50 text-slate-900 flex items-center">
-            <div className="max-w-7xl mx-auto w-full px-6 sm:px-12 py-8 space-y-7">
-              <div>
-                <p className="text-sm sm:text-base font-bold tracking-wider uppercase text-sky-600">Tập 3 • Ngoài những dòng Code</p>
-                <h2 className="text-3xl sm:text-5xl font-extrabold text-slate-900 mt-1">Gia đình là gốc rễ, cộng đồng là lan tỏa</h2>
-              </div>
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                <div className="lg:col-span-6">
-                  <div className="rounded-3xl overflow-hidden shadow-xl border border-slate-200 card-hover">
-                    <img src="/images/family.jpg" alt="Gia đình tại Củ Chi" className="w-full h-80 sm:h-[430px] object-cover" />
-                  </div>
-                </div>
-                <div className="lg:col-span-6 space-y-6">
-                  <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm card-hover">
-                    <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-                        <Heart className="w-7 h-7" />
-                      </div>
-                      <h3 className="text-2xl font-bold text-slate-900">Báo hiếu gia đình tại Củ Chi</h3>
-                    </div>
-                    <p className="text-base sm:text-lg text-slate-600 mt-3.5 leading-relaxed">
-                      Sống tại quê nhà, trực tiếp ở bên cạnh đồng hành và chăm sóc mẹ (sinh năm 1975) trong cuộc sống hàng ngày.
-                    </p>
-                  </div>
-                  <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm card-hover">
-                    <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
-                        <Users className="w-7 h-7" />
-                      </div>
-                      <h3 className="text-2xl font-bold text-slate-900">Chia sẻ tri thức Code & AI</h3>
-                    </div>
-                    <p className="text-base sm:text-lg text-slate-600 mt-3.5 leading-relaxed">
-                      Tham gia các nhóm chat, cộng đồng nhỏ để hướng dẫn kiến thức lập trình và ứng dụng công cụ AI cho mọi người.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {current === 9 && (
-          <section className="w-full min-h-[calc(100vh-72px)] bg-slate-950 text-white flex items-center">
-            <div className="max-w-5xl mx-auto w-full px-6 sm:px-12 py-10 text-center space-y-8">
-              <span className="inline-block px-5 py-2 rounded-full bg-slate-900 border border-sky-500/30 text-sky-400 text-sm font-bold tracking-wider">
-                END CREDITS • CẢM ƠN ĐÃ LẮNG NGHE
-              </span>
-              <blockquote className="text-3xl sm:text-5xl font-extrabold leading-snug text-white">
-                &quot;Kinh nghiệm giúp đi nhanh, nền tảng vững giúp đi xa — và gia đình là lý do để không ngừng tiến bước.&quot;
-              </blockquote>
-              <div className="w-44 h-1 bg-sky-500 mx-auto rounded-full" />
-              <div className="flex flex-wrap justify-center gap-3.5 pt-2">
-                <span className="px-5 py-2.5 rounded-full bg-slate-900 border border-slate-700 text-base font-medium text-slate-200">
-                  Nguyễn Hoàng Gia Thức
-                </span>
-                <span className="px-5 py-2.5 rounded-full bg-slate-900 border border-slate-700 text-base font-semibold text-sky-400">
-                  PS53214 • PDP102.03
-                </span>
-                <a
-                  href="https://www.linkedin.com/in/giathuc/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-cta inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-sky-600 hover:bg-sky-500 text-white text-base font-semibold"
-                >
-                  <Linkedin className="w-5 h-5" /> linkedin.com/in/giathuc
-                </a>
-              </div>
-              <div className="pt-3 flex justify-center gap-4">
-                <button
-                  type="button"
-                  onClick={() => goTo(0)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-sm font-semibold text-slate-300 transition"
-                >
-                  <RotateCcw className="w-4 h-4" /> Xem lại từ đầu
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowOverview(true)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-sm font-semibold text-slate-300 transition"
-                >
-                  <LayoutGrid className="w-4 h-4" /> Tổng quan 10 Slide
-                </button>
-              </div>
-            </div>
-          </section>
+          </div>
+        ) : (
+          <div key={current} className="w-full slide-enter">
+            {renderSlide(current, false)}
+          </div>
         )}
       </main>
 
-      {/* Profile Card Modal */}
-      {showProfile && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="relative w-full max-w-[380px] rounded-[34px] p-2 bg-white/95 shadow-2xl">
-            <div className="relative h-[520px] rounded-[28px] overflow-hidden bg-slate-900">
-              <img src="/images/portrait.jpg" alt="Nguyễn Hoàng Gia Thức" className="w-full h-full object-cover object-top" />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/75 to-transparent" />
+      {/* Subtle Floating Corner Pill when Chrome is Hidden / Fullscreen */}
+      {chromeHidden && (
+        <div className="fixed bottom-4 right-4 z-40 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-900/90 border border-slate-700/80 text-slate-200 shadow-lg backdrop-blur opacity-25 hover:opacity-100 focus-within:opacity-100 transition print:hidden">
+          <button
+            type="button"
+            onClick={() => goTo(current - 1)}
+            disabled={current === 0}
+            aria-label="Slide trước"
+            className="cursor-pointer p-1 rounded-full hover:bg-slate-800 disabled:opacity-35"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowOverview(true)}
+            aria-label="Mở tổng quan slide"
+            className="cursor-pointer px-2 font-mono text-sm font-bold"
+          >
+            {activeSlide.number}/{SLIDES.length}
+          </button>
+          <button
+            type="button"
+            onClick={() => goTo(current + 1)}
+            disabled={current === SLIDES.length - 1}
+            aria-label="Slide tiếp theo"
+            className="cursor-pointer p-1 rounded-full hover:bg-slate-800 disabled:opacity-35"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setChromeHidden(false)}
+            aria-label="Hiện thanh điều hướng"
+            title="Hiện thanh điều hướng (H)"
+            className="cursor-pointer p-1 rounded-full hover:bg-slate-800 text-sky-400"
+          >
+            <Eye className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
+      {/* Presenter Speaker Notes Drawer (N) */}
+      {showNotes && (
+        <aside
+          aria-label="Ghi chú thuyết trình"
+          className="fixed bottom-4 left-4 right-4 sm:left-6 sm:right-auto sm:max-w-xl z-40 bg-slate-900/95 border border-slate-700 text-slate-100 rounded-2xl p-4 shadow-2xl backdrop-blur print:hidden"
+        >
+          <div className="flex items-center justify-between gap-3 mb-2">
+            <div className="flex items-center gap-2">
+              <FileText className="w-4 h-4 text-sky-400" />
+              <span className="text-sm font-bold text-sky-300 uppercase tracking-wider">
+                Speaker Notes • {activeSlide.title}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowNotes(false)}
+              aria-label="Đóng ghi chú"
+              className="cursor-pointer p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <p className="text-base text-slate-200 leading-relaxed">{activeSlide.notes}</p>
+        </aside>
+      )}
+
+      {/* Overview Modal (G) */}
+      {showOverview && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Tổng quan 10 Slide"
+          onClick={() => setShowOverview(false)}
+          className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 print:hidden"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-slate-900 border border-slate-700 text-white rounded-3xl max-w-4xl w-full p-6 space-y-5 shadow-2xl max-h-[85vh] overflow-y-auto"
+          >
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-2.5">
+                <LayoutGrid className="w-5 h-5 text-sky-400" />
+                <h3 className="text-xl font-bold text-white">Tổng quan 10 Slide</h3>
+              </div>
               <button
                 type="button"
-                onClick={() => setShowProfile(false)}
-                className="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-950/60 hover:bg-slate-950/90 text-white flex items-center justify-center backdrop-blur transition"
-                title="Đóng"
+                onClick={() => setShowOverview(false)}
+                aria-label="Đóng tổng quan"
+                className="cursor-pointer p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white"
               >
                 <X className="w-5 h-5" />
               </button>
-
-              <div className="absolute inset-x-0 bottom-0 p-6 text-white space-y-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-2xl font-extrabold tracking-tight">Gia Thức</h3>
-                    <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-sky-500 text-white">
-                      <Check className="w-3.5 h-3.5 stroke-[3]" />
-                    </span>
-                  </div>
-                  <p className="text-sm text-slate-200 mt-1.5 leading-relaxed">
-                    Senior Frontend Engineer (5+ năm) chuyên React, Next.js — kỷ luật ISTJ, hướng tới Tech Lead.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-3 divide-x divide-white/20 py-1 text-center">
-                  <div className="px-2">
-                    <div className="text-lg font-extrabold flex items-center justify-center gap-1">
-                      5+ <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
-                    </div>
-                    <div className="text-xs text-slate-300">Kinh nghiệm</div>
-                  </div>
-                  <div className="px-2">
-                    <div className="text-lg font-extrabold">VieON</div>
-                    <div className="text-xs text-slate-300">Dự án lớn</div>
-                  </div>
-                  <div className="px-2">
-                    <div className="text-lg font-extrabold">PS53214</div>
-                    <div className="text-xs text-slate-300">FPT Poly</div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3 pt-1">
-                  <a
-                    href="https://www.linkedin.com/in/giathuc/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex-1 py-3 px-4 rounded-full bg-white hover:bg-slate-100 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 shadow-lg transition"
-                  >
-                    <Mail className="w-4 h-4" /> Kết nối LinkedIn
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => setShowProfile(false)}
-                    className="w-12 h-12 rounded-full bg-slate-800/80 hover:bg-slate-700 border border-white/20 text-white flex items-center justify-center backdrop-blur transition"
-                    title="Lưu & Đóng"
-                  >
-                    <Bookmark className="w-5 h-5" />
-                  </button>
-                </div>
-              </div>
             </div>
-          </div>
-        </div>
-      )}
 
-      {/* Phase Detail Modal */}
-      {activePhase !== null && PHASE_DETAILS[activePhase] && (
-        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white text-slate-900 rounded-3xl max-w-lg w-full p-7 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xl font-bold text-slate-900">{PHASE_DETAILS[activePhase].title}</h3>
-              <button type="button" onClick={() => setActivePhase(null)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <p className="text-base text-slate-600 leading-relaxed">{PHASE_DETAILS[activePhase].body}</p>
-            <div className="pt-2 flex justify-end">
-              <button type="button" onClick={() => setActivePhase(null)} className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">
-                Đã hiểu
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Overview Modal */}
-      {showOverview && (
-        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-700 text-white rounded-3xl max-w-3xl w-full p-6 space-y-4 shadow-2xl max-h-[85vh] overflow-y-auto">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xl font-bold text-sky-400">Tổng quan 10 Slide</h3>
-              <button type="button" onClick={() => setShowOverview(false)} className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
               {SLIDES.map((s) => (
                 <button
                   key={s.id}
@@ -813,19 +1127,65 @@ export default function SlideDeck() {
                     goTo(s.id);
                     setShowOverview(false);
                   }}
-                  className={`p-3 rounded-xl border text-left text-xs font-semibold transition ${
+                  className={`cursor-pointer p-3.5 rounded-2xl border text-left transition flex flex-col justify-between gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                     s.id === current
                       ? "bg-sky-600 border-sky-400 text-white"
-                      : "bg-slate-800 border-slate-700 text-slate-200 hover:border-sky-400"
+                      : "bg-slate-800/90 border-slate-700 text-slate-100 hover:border-sky-400"
                   }`}
                 >
-                  {s.title}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-sm font-bold opacity-85">{s.number}</span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-sm font-semibold ${
+                        s.theme === "dark"
+                          ? "bg-slate-950/60 text-sky-300"
+                          : "bg-white/90 text-slate-800"
+                      }`}
+                    >
+                      {s.theme === "dark" ? "Dark" : "Light"}
+                    </span>
+                  </div>
+                  <div className="text-sm font-bold leading-snug">{s.shortTitle}</div>
                 </button>
               ))}
+            </div>
+
+            <div className="pt-2 border-t border-slate-800 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-400">
+              <span><strong className="text-slate-200 font-mono">← / → / PgDn</strong> Chuyển slide</span>
+              <span><strong className="text-slate-200 font-mono">1–9, 0</strong> Nhảy slide</span>
+              <span><strong className="text-slate-200 font-mono">F</strong> Fullscreen</span>
+              <span><strong className="text-slate-200 font-mono">N</strong> Ghi chú</span>
+              <span><strong className="text-slate-200 font-mono">B</strong> Màn hình đen</span>
+              <span><strong className="text-slate-200 font-mono">H</strong> Ẩn/hiện thanh trên</span>
+              <span><strong className="text-slate-200 font-mono">Ctrl+P</strong> Xuất PDF 16:9</span>
             </div>
           </div>
         </div>
       )}
+
+      {/* Blackout Screen Overlay (B) */}
+      {blackout && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Màn hình tạm dừng"
+          onClick={() => setBlackout(false)}
+          className="fixed inset-0 z-[60] bg-black flex items-end justify-center p-6 cursor-pointer print:hidden"
+        >
+          <p className="text-sm text-slate-600 select-none">
+            Nhấn <span className="font-mono">B</span>, <span className="font-mono">Esc</span> hoặc click để tiếp tục trình chiếu
+          </p>
+        </div>
+      )}
+
+      {/* Full 10-Slide Print Deck for PDF Export (Ctrl+P) */}
+      <div className="hidden print:block">
+        {SLIDES.map((slide) => (
+          <div key={slide.id} className="print-slide">
+            {renderSlide(slide.id, true)}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

@@ -7,13 +7,33 @@
   background-size: 24px 24px;
 }
 
+.ppt-block {
+  box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.13), 0 4px 12px -4px rgba(15, 23, 42, 0.07);
+}
+
+.ppt-block-sub {
+  box-shadow: 0 8px 22px -6px rgba(15, 23, 42, 0.11), 0 2px 8px -2px rgba(15, 23, 42, 0.06);
+}
+
+.ppt-panel {
+  box-shadow: 0 14px 36px -10px rgba(2, 132, 199, 0.16), 0 4px 12px -4px rgba(15, 23, 42, 0.06);
+}
+
+.ppt-block-dark {
+  box-shadow: 0 20px 48px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(56, 189, 248, 0.14);
+}
+
+.ppt-block-accent {
+  box-shadow: 0 20px 44px -12px rgba(56, 189, 248, 0.35), 0 8px 20px -6px rgba(79, 70, 229, 0.3);
+}
+
 .card-hover {
   transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
 }
 
 .card-hover:hover {
   transform: translateY(-4px);
-  box-shadow: 0 18px 32px -12px rgba(2, 132, 199, 0.18);
+  box-shadow: 0 22px 42px -10px rgba(2, 132, 199, 0.22), 0 8px 18px -6px rgba(15, 23, 42, 0.12);
 }
 
 .btn-cta {
@@ -25,13 +45,60 @@
   box-shadow: 0 10px 24px -6px rgba(2, 132, 199, 0.45);
 }
 
-.scroll-container {
-  overflow: auto; /* hoặc overflow-y: scroll / overflow-x: auto */
-  scrollbar-width: none; /* Firefox và các trình duyệt hỗ trợ chuẩn mới */
-  -ms-overflow-style: none; /* Edge cũ / IE */
+@keyframes slideEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-/* Chrome, Safari, Edge mới, Opera */
-.scroll-container::-webkit-scrollbar {
-  display: none;
+.slide-enter {
+  animation: slideEnter 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide-enter {
+    animation: none;
+  }
+  .card-hover,
+  .btn-cta {
+    transition: none;
+  }
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+@page {
+  size: 1600px 900px;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background: #020617 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .print-slide {
+    width: 1600px;
+    height: 900px;
+    overflow: hidden;
+    page-break-after: always;
+    break-after: page;
+  }
+
+  .print-slide:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
 }
