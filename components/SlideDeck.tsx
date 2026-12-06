@@ -254,10 +254,11 @@ export default function SlideDeck() {
       ? "w-[1600px] h-[900px] px-16 py-12 flex flex-col justify-between overflow-hidden"
       : "w-full px-5 py-8 md:w-[1600px] md:h-[900px] md:px-16 md:py-12 flex flex-col justify-between";
 
-    switch (slideIndex) {
+    const slideBody = (() => {
+      switch (slideIndex) {
       case 0:
         return (
-          <section className={`${shellBase} bg-slate-950 text-white bg-grid-pattern justify-center`}>
+          <section className={`${shellBase} pt-16 md:pt-12 bg-slate-950 text-white bg-grid-pattern justify-center`}>
             <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-center w-full my-auto">
               <div className="md:col-span-7 space-y-6">
                 <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 text-sm md:text-ppt-label font-bold tracking-wide">
@@ -303,7 +304,7 @@ export default function SlideDeck() {
               </div>
 
               <div className="md:col-span-5">
-                <div className="w-full max-w-[430px] mx-auto space-y-4">
+                <div className="w-full max-w-[430px] mx-auto md:mt-6 space-y-4">
                   <div className="relative w-full aspect-[455/600] rounded-3xl overflow-hidden border border-slate-800 bg-slate-900 ppt-block-dark">
                     <img
                       src="/images/portrait.jpg"
@@ -343,7 +344,7 @@ export default function SlideDeck() {
       case 1:
         return (
           <section className={`${shellBase} bg-[#F4F7FB] text-slate-900`}>
-            <header className="shrink-0">
+            <header className="shrink-0 pr-36 md:pr-[220px]">
               <p className="text-sm md:text-ppt-eyebrow font-bold uppercase text-sky-700">
                 Tập 1 • Sơ lược quá khứ
               </p>
@@ -413,7 +414,7 @@ export default function SlideDeck() {
       case 2:
         return (
           <section className={`${shellBase} bg-[#F4F7FB] text-slate-900`}>
-            <header className="shrink-0">
+            <header className="shrink-0 pr-36 md:pr-[220px]">
               <p className="text-sm md:text-ppt-eyebrow font-bold uppercase text-sky-700">
                 Tập 2 • Sơ lược hiện tại
               </p>
@@ -466,7 +467,7 @@ export default function SlideDeck() {
 
       case 3:
         return (
-          <section className={`${shellBase} bg-slate-950 text-white bg-grid-pattern justify-center`}>
+          <section className={`${shellBase} pt-16 md:pt-12 bg-slate-950 text-white bg-grid-pattern justify-center`}>
             <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-center w-full my-auto">
               <div className="md:col-span-6 space-y-6">
                 <span className="inline-block px-4 py-1.5 rounded-full bg-sky-600 text-white text-sm md:text-ppt-label font-bold tracking-wider uppercase">
@@ -514,7 +515,7 @@ export default function SlideDeck() {
       case 4:
         return (
           <section className={`${shellBase} bg-[#F4F7FB] text-slate-900`}>
-            <header className="shrink-0">
+            <header className="shrink-0 pr-36 md:pr-[220px]">
               <p className="text-sm md:text-ppt-eyebrow font-bold uppercase text-sky-700">
                 Tập 3 • Định hướng 3–5 năm
               </p>
@@ -599,7 +600,7 @@ export default function SlideDeck() {
       case 5:
         return (
           <section className={`${shellBase} bg-[#F4F7FB] text-slate-900`}>
-            <header className="shrink-0">
+            <header className="shrink-0 pr-36 md:pr-[220px]">
               <p className="text-sm md:text-ppt-eyebrow font-bold uppercase text-sky-700">
                 Tập 3 • Mô hình SMART
               </p>
@@ -641,7 +642,7 @@ export default function SlideDeck() {
       case 6:
         return (
           <section className={`${shellBase} bg-[#F4F7FB] text-slate-900`}>
-            <header className="shrink-0">
+            <header className="shrink-0 pr-36 md:pr-[220px]">
               <p className="text-sm md:text-ppt-eyebrow font-bold uppercase text-sky-700">
                 Tập 3 • Action Plan tại FPL
               </p>
@@ -693,7 +694,7 @@ export default function SlideDeck() {
       case 7:
         return (
           <section className={`${shellBase} bg-[#F4F7FB] text-slate-900`}>
-            <header className="shrink-0">
+            <header className="shrink-0 pr-36 md:pr-[220px]">
               <p className="text-sm md:text-ppt-eyebrow font-bold uppercase text-sky-700">
                 Tập 3 • Live Sprint
               </p>
@@ -736,7 +737,7 @@ export default function SlideDeck() {
       case 8:
         return (
           <section className={`${shellBase} bg-[#F4F7FB] text-slate-900`}>
-            <header className="shrink-0">
+            <header className="shrink-0 pr-36 md:pr-[220px]">
               <p className="text-sm md:text-ppt-eyebrow font-bold uppercase text-sky-700">
                 Tập 3 • Giá trị cốt lõi
               </p>
@@ -850,7 +851,23 @@ export default function SlideDeck() {
             )}
           </section>
         );
-    }
+      }
+    })();
+
+    return (
+      <div className="relative w-full h-full">
+        {/* Slide Master Logo — Top Right on all slides */}
+        <div className="pointer-events-none select-none z-20 absolute top-4 right-5 md:top-7 md:right-16">
+          <img
+            src="/images/fpt-polytechnic-logo.png"
+            alt="FPT Polytechnic"
+            className="h-12 md:h-16 w-auto object-contain"
+          />
+        </div>
+
+        {slideBody}
+      </div>
+    );
   };
 
   const stageThemeBg = activeSlide.theme === "dark" ? "bg-slate-950" : "bg-[#F4F7FB]";
