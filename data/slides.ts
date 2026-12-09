@@ -244,7 +244,7 @@ export const SMART_ITEMS = [
     vi: "Đo lường",
     bar: "bg-indigo-600",
     text: "text-indigo-700",
-    desc: "Thu nhập 70M–100M/tháng tại các doanh nghiệp lớn như TMA, VNG và FPT; tự chủ 100% học phí FPL.",
+    desc: "Thu nhập 70M–100M/tháng tại các doanh nghiệp lớn như TMA, VNG và FPT.",
   },
   {
     letter: "A",
@@ -252,7 +252,7 @@ export const SMART_ITEMS = [
     vi: "Khả thi",
     bar: "bg-emerald-600",
     text: "text-emerald-700",
-    desc: "Nền tảng 5+ năm Dev (VieON) cùng kỷ luật ISTJ.",
+    desc: "Nền tảng 5+ năm Dev, cùng tính kỷ luật.",
   },
   {
     letter: "R",
@@ -260,7 +260,7 @@ export const SMART_ITEMS = [
     vi: "Phù hợp",
     bar: "bg-amber-600",
     text: "text-amber-700",
-    desc: "Đúng ngành Web; tự chủ tài chính chăm lo gia đình.",
+    desc: "Đúng ngành Web đã có kinh nghiệp và luôn cập nhật thông tin công nghệ mới.",
   },
   {
     letter: "T",
@@ -268,7 +268,7 @@ export const SMART_ITEMS = [
     vi: "Thời hạn",
     bar: "bg-rose-600",
     text: "text-rose-700",
-    desc: "2 năm (6 kỳ) xong FPL; 3–5 năm lên Tech Lead.",
+    desc: "Sau 5 kì nữa hoàn thành chương trình học tại FPL; 1-2 năm nữa phấn đấu lên Tech Lead.",
   },
 ];
 
@@ -285,7 +285,7 @@ export const SWOT_ITEMS = [
     bulletIcon: "text-emerald-600",
     points: [
       "5+ năm thực chiến Frontend (React, Next.js, TypeScript) tại VieON, Shopee, GHTK.",
-      "Tính cách ISTJ kỷ luật cao, tự chủ 100% tài chính học tập & rèn luyện mỗi ngày.",
+      "Tính cách ISTJ kỷ luật cao, rèn luyện mỗi ngày và tự lập kế hoạch theo từng giao đoạn.",
     ],
   },
   {
@@ -299,8 +299,8 @@ export const SWOT_ITEMS = [
     text: "text-amber-700",
     bulletIcon: "text-amber-600",
     points: [
-      "Đang hoàn thiện mảnh ghép bằng cấp chính quy để mở khóa vị trí quản lý.",
-      "Cần bồi đắp System Design, Backend, tiếng Anh chuyên ngành & quản trị nhóm.",
+      "Đang hoàn thiện mảnh ghép bằng cấp chính quy.",
+      "Cần học thêm Backend, tiếng Anh chuyên ngành & quản trị nhân sự.",
     ],
   },
   {
@@ -314,7 +314,7 @@ export const SWOT_ITEMS = [
     text: "text-sky-700",
     bulletIcon: "text-sky-600",
     points: [
-      "Lộ trình 6 kỳ thực tế tại FPL đón đầu làn sóng Web, AI & Automation.",
+      "Lộ trình 6 kỳ thực tế tại FPL đón đầu làn sóng AI & Automation.",
       "Cơ hội lên Tech Lead / PO tại TMA, VNG, FPT cùng thương hiệu cá nhân & Freelance.",
     ],
   },
@@ -344,8 +344,8 @@ export const ROADMAP_PHASES = [
     bar: "bg-sky-600",
     badge: "bg-sky-100 text-sky-800",
     bullets: [
-      "Giữ GPA Giỏi+, củng cố nền tảng Web & thuật toán.",
-      "Hoàn thiện Portfolio esgantall.vercel.app chuẩn UX/UI.",
+      "Giữ GPA Giỏi+, củng cố nền tảng kiến thức chuyên ngành.",
+      "Hoàn thiện Portfolio esgantall.vercel.app.",
     ],
   },
   {
@@ -356,8 +356,8 @@ export const ROADMAP_PHASES = [
     bar: "bg-indigo-600",
     badge: "bg-indigo-100 text-indigo-800",
     bullets: [
-      "Xây dựng ứng dụng Web, Automation & AI thực tế.",
-      "Rèn Backend, System Design và dẫn dắt nhóm đồ án.",
+      "Xây dựng ứng dụng Website và Application demo cho portfolio.",
+      "Thực hành xây dựng Backend và xây dựng sớm đồ án tốt nghiệp.",
     ],
   },
   {
@@ -368,8 +368,8 @@ export const ROADMAP_PHASES = [
     bar: "bg-emerald-600",
     badge: "bg-emerald-100 text-emerald-800",
     bullets: [
-      "Đồ án tốt nghiệp Giỏi+, đẩy mạnh SEO & Personal Brand.",
-      "Mở rộng mạng lưới Freelance & sẵn sàng lên Lead / PO.",
+      "Hoàn thiện đồ án tốt nghiệp. Đẩy mạnh xây dựng Personal Brand.",
+      "Mở rộng mạng lưới và xây dựng đội ngũ Freelance.",
     ],
   },
 ];
@@ -378,7 +378,7 @@ export const LIVE_SPRINTS = [
   {
     num: "01",
     title: "Tiếng Anh chuyên ngành",
-    desc: "Luyện phản xạ giao tiếp & từ vựng kỹ thuật cho công việc, thuyết trình.",
+    desc: "Luyện phản xạ giao tiếp & từ vựng kỹ thuật cho công việc.",
     cadence: "Hằng ngày • Duolingo & Speak",
     bg: "bg-sky-600",
     iconBg: "bg-sky-50 text-sky-600",
@@ -387,7 +387,7 @@ export const LIVE_SPRINTS = [
   },
   {
     num: "02",
-    title: "Kỷ luật tài chính học phí",
+    title: "Kỷ luật tài chính",
     desc: "Tích lũy 15 triệu mỗi 3–4 tháng để tự chủ 100% chi phí học tại FPL.",
     cadence: "15tr / 3–4 tháng • Tự chủ",
     bg: "bg-emerald-600",
@@ -398,7 +398,7 @@ export const LIVE_SPRINTS = [
   {
     num: "03",
     title: "Dự án công nghệ cá nhân",
-    desc: "Phát triển công cụ tự động hóa & ứng dụng AI/Web đưa lên Portfolio.",
+    desc: "Phát triển mô hình Multi Agent cho việc xây dựng web/app phục vụ cho Portfolio.",
     cadence: "Mỗi kỳ • Ship sản phẩm thật",
     bg: "bg-indigo-600",
     iconBg: "bg-indigo-50 text-indigo-600",
