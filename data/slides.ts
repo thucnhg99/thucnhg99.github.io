@@ -79,7 +79,18 @@ export const SLIDES: SlideMeta[] = [
   {
     id: 6,
     number: "07",
-    title: "07. Lộ trình 6 kỳ FPL",
+    title: "07. Sơ đồ SWOT",
+    shortTitle: "Sơ đồ SWOT",
+    url: "https://giathuc.dev/tuong-lai/swot",
+    tab: 3,
+    theme: "light",
+    notes:
+      "Phân tích SWOT cá nhân giúp mình nhìn rõ cả nội lực lẫn bối cảnh thị trường trước khi triển khai kế hoạch: tận dụng 5+ năm thực chiến Frontend và kỷ luật ISTJ (Strengths), chủ động khắc phục thiếu bằng chính quy và System Design tại FPL (Weaknesses), đón làn sóng AI/Web tại các doanh nghiệp lớn như TMA, VNG, FPT (Opportunities), và ứng phó với cạnh tranh cao cũng như áp lực cân bằng học–làm–gia đình (Threats).",
+  },
+  {
+    id: 7,
+    number: "08",
+    title: "08. Lộ trình 6 kỳ FPL",
     shortTitle: "Lộ trình 6 kỳ FPL",
     url: "https://giathuc.dev/tuong-lai/lo-trinh-6-ky",
     tab: 3,
@@ -88,9 +99,9 @@ export const SLIDES: SlideMeta[] = [
       "Kế hoạch hành động 6 kỳ tại FPL kết hợp song song học thuật và sản phẩm: Kỳ 1–2 giữ GPA Giỏi+ và dựng Portfolio giathuc.dev chuẩn UX/UI; Kỳ 3–4 làm các sản phẩm Web/AI/Automation và rèn dẫn dắt nhóm; Kỳ 5–6 hoàn thành Đồ án tốt nghiệp, chạy SEO & xây thương hiệu cá nhân.",
   },
   {
-    id: 7,
-    number: "08",
-    title: "08. Live Sprint",
+    id: 8,
+    number: "09",
+    title: "09. Live Sprint",
     shortTitle: "Live Sprint",
     url: "https://giathuc.dev/tuong-lai/live-sprint",
     tab: 3,
@@ -99,9 +110,9 @@ export const SLIDES: SlideMeta[] = [
       "Đây không chỉ là kế hoạch trên giấy mà là 3 việc mình đang chạy ngay hôm nay: luyện tiếng Anh chuyên ngành mỗi ngày, kỷ luật trích quỹ 15 triệu mỗi 3–4 tháng để tự chủ 100% học phí FPL, và build sản phẩm công nghệ/AI đưa lên Portfolio.",
   },
   {
-    id: 8,
-    number: "09",
-    title: "09. Giá trị sống",
+    id: 9,
+    number: "10",
+    title: "10. Giá trị sống",
     shortTitle: "Giá trị sống",
     url: "https://giathuc.dev/tuong-lai/gia-tri-song",
     tab: 3,
@@ -110,9 +121,9 @@ export const SLIDES: SlideMeta[] = [
       "Sau những dòng code là 2 giá trị giữ mình đi đường dài: Gia đình tại Củ Chi — ở gần để chăm sóc và đồng hành cùng mẹ (sinh năm 1975); và Cộng đồng — chia sẻ lại kiến thức lập trình, ứng dụng AI cho các bạn trong nhóm học tập.",
   },
   {
-    id: 9,
-    number: "10",
-    title: "10. End Credits",
+    id: 10,
+    number: "11",
+    title: "11. End Credits",
     shortTitle: "End Credits",
     url: "https://giathuc.dev/credits",
     tab: 3,
@@ -260,6 +271,69 @@ export const SMART_ITEMS = [
     desc: "2 năm (6 kỳ) xong FPL; 3–5 năm lên Tech Lead.",
   },
 ];
+
+export const SWOT_ITEMS = [
+  {
+    letter: "S",
+    en: "Strengths",
+    vi: "Điểm mạnh",
+    axis: "Nội tại • Thuận lợi",
+    bar: "bg-emerald-600",
+    badge: "bg-emerald-100 text-emerald-800",
+    border: "border-emerald-200/90",
+    text: "text-emerald-700",
+    bulletIcon: "text-emerald-600",
+    points: [
+      "5+ năm thực chiến Frontend (React, Next.js, TypeScript) tại VieON, Shopee, GHTK.",
+      "Tính cách ISTJ kỷ luật cao, tự chủ 100% tài chính học tập & rèn luyện mỗi ngày.",
+    ],
+  },
+  {
+    letter: "W",
+    en: "Weaknesses",
+    vi: "Điểm yếu",
+    axis: "Nội tại • Cần khắc phục",
+    bar: "bg-amber-600",
+    badge: "bg-amber-100 text-amber-800",
+    border: "border-amber-200/90",
+    text: "text-amber-700",
+    bulletIcon: "text-amber-600",
+    points: [
+      "Đang hoàn thiện mảnh ghép bằng cấp chính quy để mở khóa vị trí quản lý.",
+      "Cần bồi đắp System Design, Backend, tiếng Anh chuyên ngành & quản trị nhóm.",
+    ],
+  },
+  {
+    letter: "O",
+    en: "Opportunities",
+    vi: "Cơ hội",
+    axis: "Bên ngoài • Thuận lợi",
+    bar: "bg-sky-600",
+    badge: "bg-sky-100 text-sky-800",
+    border: "border-sky-200/90",
+    text: "text-sky-700",
+    bulletIcon: "text-sky-600",
+    points: [
+      "Lộ trình 6 kỳ thực tế tại FPL đón đầu làn sóng Web, AI & Automation.",
+      "Cơ hội lên Tech Lead / PO tại TMA, VNG, FPT cùng thương hiệu cá nhân & Freelance.",
+    ],
+  },
+  {
+    letter: "T",
+    en: "Threats",
+    vi: "Thách thức",
+    axis: "Bên ngoài • Rủi ro",
+    bar: "bg-rose-600",
+    badge: "bg-rose-100 text-rose-800",
+    border: "border-rose-200/90",
+    text: "text-rose-700",
+    bulletIcon: "text-rose-600",
+    points: [
+      "Thị trường IT cạnh tranh khốc liệt, công nghệ Web & AI đổi mới liên tục.",
+      "Áp lực cân bằng thời gian, sức khỏe giữa học FPL, đi làm và chăm lo gia đình.",
+    ],
+  },
+] as const;
 
 export const ROADMAP_PHASES = [
   {

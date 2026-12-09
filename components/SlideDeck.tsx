@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
+  AlertCircle,
   AlertTriangle,
   ArrowRight,
   Banknote,
@@ -27,6 +28,8 @@ import {
   PiggyBank,
   Printer,
   Rocket,
+  ShieldCheck,
+  Sparkles,
   TrendingUp,
   Users,
   X,
@@ -41,6 +44,7 @@ import {
   ROADMAP_PHASES,
   SLIDES,
   SMART_ITEMS,
+  SWOT_ITEMS,
 } from "@/data/slides";
 
 const ARTBOARD_W = 1600;
@@ -76,6 +80,13 @@ function renderSprintIcon(id: "lang" | "finance" | "ai") {
   return <Bot className="w-7 h-7" />;
 }
 
+function renderSwotIcon(letter: "S" | "W" | "O" | "T") {
+  if (letter === "S") return <ShieldCheck className="w-5 h-5" />;
+  if (letter === "W") return <AlertCircle className="w-5 h-5" />;
+  if (letter === "O") return <Sparkles className="w-5 h-5" />;
+  return <AlertTriangle className="w-5 h-5" />;
+}
+
 function StageConnector({ tone = "sky" }: { tone?: "sky" | "slate" }) {
   const pill =
     tone === "sky"
@@ -99,10 +110,39 @@ export default function SlideDeck() {
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const stageRef = useRef<HTMLElement | null>(null);
+  const printDeckRef = useRef<HTMLDivElement | null>(null);
   const [stageMetrics, setStageMetrics] = useState<{ scale: number; isDesktop: boolean } | null>(null);
 
   const goTo = useCallback((index: number) => {
     setCurrent(Math.max(0, Math.min(SLIDES.length - 1, index)));
+  }, []);
+
+  const handlePrint = useCallback(async () => {
+    try {
+      await document.fonts?.ready.catch(() => {});
+      const imgs = Array.from(printDeckRef.current?.querySelectorAll("img") ?? []);
+      if (imgs.length > 0) {
+        await Promise.race([
+          Promise.all(
+            imgs.map(async (img) => {
+              if (!img.complete) {
+                await new Promise<void>((resolve) => {
+                  img.addEventListener("load", () => resolve(), { once: true });
+                  img.addEventListener("error", () => resolve(), { once: true });
+                });
+              }
+              if (typeof img.decode === "function") {
+                await img.decode().catch(() => {});
+              }
+            })
+          ),
+          new Promise<void>((resolve) => setTimeout(resolve, 2000)),
+        ]);
+      }
+    } catch {
+      // Fallback to immediate print if font/image readiness fails
+    }
+    window.print();
   }, []);
 
   const toggleFullscreen = useCallback(() => {
@@ -644,6 +684,125 @@ export default function SlideDeck() {
           <section className={`${shellBase} bg-[#F4F7FB] text-slate-900`}>
             <header className="shrink-0 pr-36 md:pr-[220px]">
               <p className="text-sm md:text-ppt-eyebrow font-bold uppercase text-sky-700">
+                Tập 3 • Mô hình SWOT
+              </p>
+              <h2 className="text-3xl md:text-ppt-h2 font-extrabold text-slate-900 mt-1.5">
+                Phân tích SWOT: Hiểu mình để bứt phá đúng hướng
+              </h2>
+            </header>
+
+            <div className="mt-5 md:mt-6 flex-1 min-h-0 flex flex-col justify-between gap-5">
+              <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[44px_1fr_1fr] md:grid-rows-[auto_1fr_1fr] gap-4">
+                <div className="hidden md:flex items-center justify-center rounded-xl bg-slate-900 text-white font-mono text-xs font-extrabold tracking-wider">
+                  SWOT
+                </div>
+                <div className="hidden md:flex items-center justify-center gap-2 rounded-xl bg-emerald-50 border border-emerald-200/90 py-1.5 text-sm md:text-ppt-label font-extrabold uppercase tracking-wider text-emerald-800">
+                  Thuận lợi • Tích cực
+                </div>
+                <div className="hidden md:flex items-center justify-center gap-2 rounded-xl bg-rose-50 border border-rose-200/90 py-1.5 text-sm md:text-ppt-label font-extrabold uppercase tracking-wider text-rose-800">
+                  Hạn chế • Thách thức
+                </div>
+
+                <div className="hidden md:flex items-center justify-center rounded-2xl bg-slate-200/80 border border-slate-300/80 text-slate-700 font-extrabold text-sm tracking-widest uppercase">
+                  <span className="[writing-mode:vertical-rl] rotate-180">Nội tại</span>
+                </div>
+
+                {SWOT_ITEMS.slice(0, 2).map((item) => (
+                  <div
+                    key={item.letter}
+                    className={`bg-white rounded-3xl px-6 py-5 border ${item.border} ppt-block flex flex-col justify-between card-hover`}
+                  >
+                    <div>
+                      <div className={`h-1.5 w-full rounded-full ${item.bar} mb-3.5`} />
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3.5 min-w-0">
+                          <div
+                            className={`w-12 h-12 rounded-2xl ${item.bar} text-white text-2xl font-black flex items-center justify-center shrink-0 shadow-sm`}
+                          >
+                            {item.letter}
+                          </div>
+                          <div className="min-w-0">
+                            <h3 className="text-xl md:text-ppt-h3 font-bold text-slate-900 leading-tight">{item.en}</h3>
+                            <div className={`text-sm md:text-ppt-label font-bold ${item.text}`}>{item.vi}</div>
+                          </div>
+                        </div>
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs md:text-sm font-bold shrink-0 ${item.badge}`}
+                        >
+                          {renderSwotIcon(item.letter)}
+                          {item.axis}
+                        </span>
+                      </div>
+                    </div>
+                    <ul className="mt-3.5 space-y-2.5 flex-1 flex flex-col justify-center text-base md:text-ppt-sm text-slate-700">
+                      {item.points.map((point) => (
+                        <li key={point} className="flex items-start gap-2.5">
+                          <CheckCircle2 className={`w-5 h-5 ${item.bulletIcon} shrink-0 mt-1`} />
+                          <span>{point}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+
+                <div className="hidden md:flex items-center justify-center rounded-2xl bg-slate-200/80 border border-slate-300/80 text-slate-700 font-extrabold text-sm tracking-widest uppercase">
+                  <span className="[writing-mode:vertical-rl] rotate-180">Bên ngoài</span>
+                </div>
+
+                {SWOT_ITEMS.slice(2, 4).map((item) => (
+                  <div
+                    key={item.letter}
+                    className={`bg-white rounded-3xl px-6 py-5 border ${item.border} ppt-block flex flex-col justify-between card-hover`}
+                  >
+                    <div>
+                      <div className={`h-1.5 w-full rounded-full ${item.bar} mb-3.5`} />
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3.5 min-w-0">
+                          <div
+                            className={`w-12 h-12 rounded-2xl ${item.bar} text-white text-2xl font-black flex items-center justify-center shrink-0 shadow-sm`}
+                          >
+                            {item.letter}
+                          </div>
+                          <div className="min-w-0">
+                            <h3 className="text-xl md:text-ppt-h3 font-bold text-slate-900 leading-tight">{item.en}</h3>
+                            <div className={`text-sm md:text-ppt-label font-bold ${item.text}`}>{item.vi}</div>
+                          </div>
+                        </div>
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs md:text-sm font-bold shrink-0 ${item.badge}`}
+                        >
+                          {renderSwotIcon(item.letter)}
+                          {item.axis}
+                        </span>
+                      </div>
+                    </div>
+                    <ul className="mt-3.5 space-y-2.5 flex-1 flex flex-col justify-center text-base md:text-ppt-sm text-slate-700">
+                      {item.points.map((point) => (
+                        <li key={point} className="flex items-start gap-2.5">
+                          <CheckCircle2 className={`w-5 h-5 ${item.bulletIcon} shrink-0 mt-1`} />
+                          <span>{point}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+
+              <div className="bg-sky-50 border border-sky-200/90 rounded-2xl px-7 py-4 flex items-center gap-4 shrink-0 ppt-panel">
+                <Compass className="w-7 h-7 text-sky-700 shrink-0" />
+                <p className="text-base md:text-ppt-body font-semibold text-slate-900">
+                  Chiến lược S–O &amp; W–O: Lấy 5+ năm thực chiến + kỷ luật ISTJ làm đòn bẩy, dùng 6 kỳ FPL lấp khoảng trống bằng cấp &amp; System Design để bứt phá lên Tech Lead / PO.
+                </p>
+              </div>
+            </div>
+          </section>
+        );
+
+      case 7:
+        return (
+          <section className={`${shellBase} bg-[#F4F7FB] text-slate-900`}>
+            <header className="shrink-0 pr-36 md:pr-[220px]">
+              <p className="text-sm md:text-ppt-eyebrow font-bold uppercase text-sky-700">
                 Tập 3 • Action Plan tại FPL
               </p>
               <h2 className="text-3xl md:text-ppt-h2 font-extrabold text-slate-900 mt-1.5">
@@ -691,7 +850,7 @@ export default function SlideDeck() {
           </section>
         );
 
-      case 7:
+      case 8:
         return (
           <section className={`${shellBase} bg-[#F4F7FB] text-slate-900`}>
             <header className="shrink-0 pr-36 md:pr-[220px]">
@@ -734,7 +893,7 @@ export default function SlideDeck() {
           </section>
         );
 
-      case 8:
+      case 9:
         return (
           <section className={`${shellBase} bg-[#F4F7FB] text-slate-900`}>
             <header className="shrink-0 pr-36 md:pr-[220px]">
@@ -792,7 +951,7 @@ export default function SlideDeck() {
           </section>
         );
 
-      case 9:
+      case 10:
       default:
         return (
           <section
@@ -845,7 +1004,7 @@ export default function SlideDeck() {
             {!isPrint && (
               <p className="text-sm md:text-ppt-label text-slate-400 pt-2">
                 Phím tắt: <span className="font-mono text-slate-300">R</span> về đầu •{" "}
-                <span className="font-mono text-slate-300">G</span> tổng quan 10 slide •{" "}
+                <span className="font-mono text-slate-300">G</span> tổng quan {SLIDES.length} slide •{" "}
                 <span className="font-mono text-slate-300">B</span> màn hình đen Q&amp;A
               </p>
             )}
@@ -873,7 +1032,8 @@ export default function SlideDeck() {
   const stageThemeBg = activeSlide.theme === "dark" ? "bg-slate-950" : "bg-[#F4F7FB]";
 
   return (
-    <div className={`h-dvh flex flex-col overflow-hidden ${stageThemeBg}`}>
+    <>
+      <div className={`h-dvh flex flex-col overflow-hidden print:hidden ${stageThemeBg}`}>
       {/* Always-visible 3px Progress Bar */}
       <div className="fixed top-0 inset-x-0 z-50 h-[3px] bg-slate-800/80 print:hidden">
         <div
@@ -943,8 +1103,8 @@ export default function SlideDeck() {
             <button
               type="button"
               onClick={() => setShowOverview(true)}
-              aria-label="Mở tổng quan 10 slide"
-              title="Tổng quan 10 slide (G)"
+              aria-label={`Mở tổng quan ${SLIDES.length} slide`}
+              title={`Tổng quan ${SLIDES.length} slide (G)`}
               className="cursor-pointer px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-mono font-semibold text-slate-100 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
             >
               {activeSlide.number} / {SLIDES.length}
@@ -974,10 +1134,10 @@ export default function SlideDeck() {
             </button>
             <button
               type="button"
-              onClick={() => window.print()}
-              aria-label="In hoặc xuất PDF 10 slide"
-              title="Xuất PDF 10 slide 16:9 (Ctrl+P)"
-              className="cursor-pointer hidden sm:inline-flex p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              onClick={handlePrint}
+              aria-label={`In hoặc xuất PDF ${SLIDES.length} slide`}
+              title={`Xuất PDF ${SLIDES.length} slide 16:9 (Ctrl+P — chọn Lưu dưới dạng PDF)`}
+              className="cursor-pointer inline-flex p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
             >
               <Printer className="w-4 h-4" />
             </button>
@@ -1112,7 +1272,7 @@ export default function SlideDeck() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Tổng quan 10 Slide"
+          aria-label={`Tổng quan ${SLIDES.length} Slide`}
           onClick={() => setShowOverview(false)}
           className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 print:hidden"
         >
@@ -1123,7 +1283,7 @@ export default function SlideDeck() {
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-2.5">
                 <LayoutGrid className="w-5 h-5 text-sky-400" />
-                <h3 className="text-xl font-bold text-white">Tổng quan 10 Slide</h3>
+                <h3 className="text-xl font-bold text-white">Tổng quan {SLIDES.length} Slide</h3>
               </div>
               <button
                 type="button"
@@ -1135,7 +1295,7 @@ export default function SlideDeck() {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {SLIDES.map((s) => (
                 <button
                   key={s.id}
@@ -1195,14 +1355,16 @@ export default function SlideDeck() {
         </div>
       )}
 
-      {/* Full 10-Slide Print Deck for PDF Export (Ctrl+P) */}
-      <div className="hidden print:block">
+      </div>
+
+      {/* Full Print Deck for PDF Export (Ctrl+P) */}
+      <div ref={printDeckRef} className="hidden print:block print-deck">
         {SLIDES.map((slide) => (
           <div key={slide.id} className="print-slide">
             {renderSlide(slide.id, true)}
           </div>
         ))}
       </div>
-    </div>
+    </>
   );
 }
