@@ -321,7 +321,7 @@ export default function SlideDeck() {
                 <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 md:p-6 max-w-xl space-y-2 ppt-block-dark">
                   <div className="text-xl md:text-ppt-h3 font-bold text-white">Nguyễn Hoàng Gia Thức</div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base md:text-ppt-body text-slate-300">
-                    <span className="font-mono font-semibold text-sky-400">PS53214</span>
+                    <span className="font-mono font-semibold text-sky-400">PS52314</span>
                     <span className="text-slate-600">•</span>
                     <span>Phát triển Web — FPT Polytechnic</span>
                   </div>
@@ -976,7 +976,7 @@ export default function SlideDeck() {
                 Nguyễn Hoàng Gia Thức
               </span>
               <span className="px-6 py-3 rounded-full bg-slate-900 border border-slate-700 font-mono text-base md:text-ppt-body font-bold text-sky-400 ppt-block-dark">
-                PS53214 • PDP102.03
+                PS52314 • PDP102.03
               </span>
               <a
                 href="https://www.linkedin.com/in/giathuc/"
